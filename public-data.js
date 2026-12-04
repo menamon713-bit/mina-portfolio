@@ -7,23 +7,52 @@
 
   // شاشة الصيانة
   function showMaintenancePage() {
-    window.__MASH_MAINTENANCE__ = true;
+  window.__MASH_MAINTENANCE__ = true;
 
-    document.getElementById("mainContent")?.setAttribute("hidden", "");
-    document.getElementById("publicPageView")?.setAttribute("hidden", "");
+  document.getElementById("mainContent")?.setAttribute("hidden", "");
+  document.getElementById("publicPageView")?.setAttribute("hidden", "");
 
-    let screen = document.getElementById("maintenanceView");
+  let screen = document.getElementById("maintenanceView");
 
-    if (!screen) {
-      screen = document.createElement("main");
-      screen.id = "maintenanceView";
-      document.body.appendChild(screen);
-    }
+  if (!screen) {
+    screen = document.createElement("main");
+    screen.id = "maintenanceView";
+    document.body.appendChild(screen);
+  }
 
-    if (!document.getElementById("maintenanceStyles")) {
-      const style = document.createElement("style");
-      style.id = "maintenanceStyles";
+  screen.hidden = false;
+  screen.dir = "rtl";
+  screen.replaceChildren();
 
+  const card = document.createElement("section");
+  card.className = "maintenance-card";
+
+  const brand = document.createElement("div");
+  brand.className = "maintenance-brand";
+  brand.textContent = "M.A.S.H CYVEX";
+
+  const icon = document.createElement("div");
+  icon.className = "maintenance-icon";
+  icon.setAttribute("aria-hidden", "true");
+  icon.textContent = "⚙";
+
+  const heading = document.createElement("h1");
+  heading.textContent = "الموقع تحت الصيانة";
+
+  const message = document.createElement("p");
+  message.textContent =
+    "الموقع تحت الصيانة حالياً، الرجاء المحاولة مرة أخرى بعد تنفيذ الصيانة.";
+
+  const line = document.createElement("div");
+  line.className = "maintenance-line";
+  line.setAttribute("aria-hidden", "true");
+
+  card.append(brand, icon, heading, message, line);
+  screen.appendChild(card);
+
+  document.title = "الموقع تحت الصيانة | M.A.S.H CYVEX";
+  } 
+  
       style.textContent = `
         #maintenanceView {
           position: fixed;
