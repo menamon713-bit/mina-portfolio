@@ -1192,3 +1192,22 @@ font-size: 22px;
 padding: 13px 9px;
 }
 }
+
+/* CSP-compatible login form spacing */
+.login-card .totp-label {
+  display: block;
+  margin-top: 17px;
+}
+
+.login-card .totp-help {
+  margin-top: 7px;
+  color: #929baa;
+  font-size: 11px;
+  line-height: 1.8;
+}
+
+.login-card input:focus-visible,
+.login-card button:focus-visible {
+  outline: 2px solid var(--accent-hover);
+  outline-offset: 3px;
+}
