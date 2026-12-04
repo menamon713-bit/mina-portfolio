@@ -5,122 +5,22 @@
 
   let websiteData = null;
 
-  // شاشة الصيانة
+  // ==============================
+  // Maintenance page
+  // ==============================
+
   function showMaintenancePage() {
-  window.__MASH_MAINTENANCE__ = true;
+    window.__MASH_MAINTENANCE__ = true;
 
-  document.getElementById("mainContent")?.setAttribute("hidden", "");
-  document.getElementById("publicPageView")?.setAttribute("hidden", "");
+    document.getElementById("mainContent")?.setAttribute("hidden", "");
+    document.getElementById("publicPageView")?.setAttribute("hidden", "");
 
-  let screen = document.getElementById("maintenanceView");
+    let screen = document.getElementById("maintenanceView");
 
-  if (!screen) {
-    screen = document.createElement("main");
-    screen.id = "maintenanceView";
-    document.body.appendChild(screen);
-  }
-
-  screen.hidden = false;
-  screen.dir = "rtl";
-  screen.replaceChildren();
-
-  const card = document.createElement("section");
-  card.className = "maintenance-card";
-
-  const brand = document.createElement("div");
-  brand.className = "maintenance-brand";
-  brand.textContent = "M.A.S.H CYVEX";
-
-  const icon = document.createElement("div");
-  icon.className = "maintenance-icon";
-  icon.setAttribute("aria-hidden", "true");
-  icon.textContent = "⚙";
-
-  const heading = document.createElement("h1");
-  heading.textContent = "الموقع تحت الصيانة";
-
-  const message = document.createElement("p");
-  message.textContent =
-    "الموقع تحت الصيانة حالياً، الرجاء المحاولة مرة أخرى بعد تنفيذ الصيانة.";
-
-  const line = document.createElement("div");
-  line.className = "maintenance-line";
-  line.setAttribute("aria-hidden", "true");
-
-  card.append(brand, icon, heading, message, line);
-  screen.appendChild(card);
-
-  document.title = "الموقع تحت الصيانة | M.A.S.H CYVEX";
-  } 
-  
-      style.textContent = `
-        #maintenanceView {
-          position: fixed;
-          inset: 0;
-          z-index: 999999;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          padding: 24px;
-          background: #050505;
-          color: #fff;
-          text-align: center;
-          font-family: Arial, sans-serif;
-          direction: rtl;
-        }
-
-        #maintenanceView .maintenance-card {
-          width: 100%;
-          max-width: 650px;
-          padding: 45px 25px;
-          border: 1px solid rgba(255, 0, 60, .55);
-          border-radius: 18px;
-          background: linear-gradient(145deg, #101010, #080808);
-          box-shadow: 0 0 20px rgba(255, 0, 60, .18),
-                      inset 0 0 20px rgba(255, 0, 60, .04);
-        }
-
-        #maintenanceView .maintenance-brand {
-          color: #ff1744;
-          font-size: 17px;
-          font-weight: 800;
-          letter-spacing: 4px;
-          margin-bottom: 35px;
-          text-shadow: 0 0 12px #ff1744;
-        }
-
-        #maintenanceView .maintenance-icon {
-          font-size: 55px;
-          color: #ff1744;
-          margin-bottom: 22px;
-          text-shadow: 0 0 20px rgba(255, 23, 68, .8);
-        }
-
-        #maintenanceView h1 {
-          color: #ff1744;
-          font-size: clamp(25px, 5vw, 38px);
-          margin: 0 0 20px;
-          text-shadow: 0 0 14px rgba(255, 23, 68, .45);
-        }
-
-        #maintenanceView p {
-          color: #ccc;
-          font-size: 16px;
-          line-height: 2;
-          margin: 0;
-        }
-
-        #maintenanceView .maintenance-line {
-          width: 90px;
-          height: 3px;
-          margin: 30px auto 0;
-          border-radius: 5px;
-          background: #ff1744;
-          box-shadow: 0 0 15px #ff1744;
-        }
-      `;
-
-      document.head.appendChild(style);
+    if (!screen) {
+      screen = document.createElement("main");
+      screen.id = "maintenanceView";
+      document.body.appendChild(screen);
     }
 
     screen.hidden = false;
@@ -136,6 +36,7 @@
 
     const icon = document.createElement("div");
     icon.className = "maintenance-icon";
+    icon.setAttribute("aria-hidden", "true");
     icon.textContent = "⚙";
 
     const heading = document.createElement("h1");
@@ -147,6 +48,7 @@
 
     const line = document.createElement("div");
     line.className = "maintenance-line";
+    line.setAttribute("aria-hidden", "true");
 
     card.append(brand, icon, heading, message, line);
     screen.appendChild(card);
@@ -154,7 +56,20 @@
     document.title = "الموقع تحت الصيانة | M.A.S.H CYVEX";
   }
 
+  function hideMaintenancePage() {
+    document.getElementById("maintenanceView")?.remove();
+
+    document.getElementById("mainContent")?.removeAttribute("hidden");
+    document.getElementById("publicPageView")?.removeAttribute("hidden");
+
+    window.__MASH_MAINTENANCE__ = false;
+  }
+
   window.showMashMaintenance = showMaintenancePage;
+
+  // ==============================
+  // Social platforms
+  // ==============================
 
   const SOCIAL_PLATFORMS = {
     github: {
@@ -184,6 +99,10 @@
     }
   };
 
+  // ==============================
+  // General helpers
+  // ==============================
+
   function currentLanguage() {
     return document.documentElement.lang === "en" ? "en" : "ar";
   }
@@ -211,12 +130,17 @@
       : arabic || english;
   }
 
+  // ==============================
+  // Profile
+  // ==============================
+
   function applyProfile(profile) {
-    if (!profile) return;
+    if (!profile || typeof profile !== "object") return;
 
     const name = textValue(profile.full_name);
     const role = textValue(profile.job_title);
     const bio = textValue(profile.short_bio);
+
     const about = getLocalizedAbout(
       profile.about,
       currentLanguage()
@@ -243,6 +167,10 @@
     }
   }
 
+  // ==============================
+  // Skill bars
+  // ==============================
+
   function animateSkillBars(container) {
     const bars = container.querySelectorAll(".skill-progress");
 
@@ -251,11 +179,22 @@
 
       if (!Number.isFinite(progress)) return;
 
-      bar.style.width = "0%";
+      const safeProgress = Math.min(100, Math.max(0, progress));
 
-      requestAnimationFrame(() => {
-        bar.style.width = `${progress}%`;
-      });
+      // Web Animations API avoids assigning inline CSS styles.
+      if (typeof bar.animate === "function") {
+        bar.animate(
+          [
+            { transform: "scaleX(0)" },
+            { transform: `scaleX(${safeProgress / 100})` }
+          ],
+          {
+            duration: 900,
+            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+            fill: "forwards"
+          }
+        );
+      }
     });
   }
 
@@ -329,6 +268,10 @@
     }
   }
 
+  // ==============================
+  // Social icons
+  // ==============================
+
   function createSocialIcon(platform) {
     const config = SOCIAL_PLATFORMS[platform];
 
@@ -343,7 +286,6 @@
     svg.setAttribute("aria-hidden", "true");
     svg.setAttribute("focusable", "false");
 
-    // Gmail: حرف G
     if (platform === "gmail") {
       const letter = document.createElementNS(
         "http://www.w3.org/2000/svg",
@@ -377,6 +319,10 @@
 
     return svg;
   }
+
+  // ==============================
+  // Social URL validation
+  // ==============================
 
   function safeSocialUrl(value, platform) {
     const rawUrl = textValue(value);
@@ -423,7 +369,9 @@
 
         const link = document.createElement("a");
 
-        link.className = `contact-social-link contact-social-${platform}`;
+        link.className =
+          `contact-social-link contact-social-${platform}`;
+
         link.href = url;
         link.target = "_blank";
         link.rel = "noopener noreferrer";
@@ -446,9 +394,12 @@
 
     container.replaceChildren(fragment);
 
-    // ضمان ظهور قسم روابط التواصل بعد تحميل البيانات.
     container.closest(".reveal")?.classList.add("visible");
   }
+
+  // ==============================
+  // Apply website data
+  // ==============================
 
   function applyWebsiteData() {
     if (!websiteData) return;
@@ -458,7 +409,10 @@
     renderSocialLinks(websiteData.socialLinks);
   }
 
-  // تحميل بيانات الموقع والتحقق من وضع الصيانة
+  // ==============================
+  // Load website data
+  // ==============================
+
   async function loadWebsiteData() {
     try {
       const response = await fetch(
@@ -494,9 +448,7 @@
         throw new Error("Invalid website data response.");
       }
 
-      window.__MASH_MAINTENANCE__ = false;
-
-      document.getElementById("maintenanceView")?.remove();
+      hideMaintenancePage();
 
       websiteData = result.data;
       applyWebsiteData();
@@ -505,6 +457,10 @@
       console.error("Website data loading error:", error);
     }
   }
+
+  // ==============================
+  // Initialization
+  // ==============================
 
   document.addEventListener(
     "DOMContentLoaded",
