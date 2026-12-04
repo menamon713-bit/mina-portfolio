@@ -17,21 +17,16 @@
     rel="stylesheet"
   >
 
-  <link rel="stylesheet" href="admin.css?v=4">
-  <script src="admin.js?v=4" defer></script>
+  <link rel="stylesheet" href="admin.css?v=5">
+  <script src="admin.js?v=5" defer></script>
 </head>
 
 <body>
-
   <main class="login-screen" id="loginScreen">
-
     <section class="login-card">
-
       <div class="brand">
-        <div class="brand-mark">M</div>
-
+        <div class="brand-mark" aria-hidden="true">M</div>
         <h1>M.A.S.H <span>CYVEX</span></h1>
-
         <p>SECURE ADMINISTRATION PORTAL</p>
       </div>
 
@@ -43,10 +38,7 @@
       </div>
 
       <form id="loginForm" autocomplete="on">
-
-        <label for="adminPassword">
-          كلمة مرور الإدارة
-        </label>
+        <label for="adminPassword">كلمة مرور الإدارة</label>
 
         <div class="password-wrapper">
           <input
@@ -61,7 +53,7 @@
           >
         </div>
 
-        <label for="totpCode" style="margin-top: 17px;">
+        <label for="totpCode" class="totp-label">
           رمز المصادقة الثنائية
         </label>
 
@@ -79,7 +71,7 @@
           required
         >
 
-        <p style="margin-top: 7px; color: #929baa; font-size: 11px; line-height: 1.8;">
+        <p class="totp-help">
           افتح تطبيق المصادقة وأدخل الرمز المكوّن من 6 أرقام.
         </p>
 
@@ -98,21 +90,17 @@
           تسجيل الدخول
           <span aria-hidden="true">←</span>
         </button>
-
       </form>
 
       <div class="login-footer">
-        <span class="security-dot"></span>
+        <span class="security-dot" aria-hidden="true"></span>
         <span>SECURE CONNECTION · MFA ENABLED</span>
       </div>
 
       <p class="copyright">
         © <span id="currentYear"></span> M.A.S.H CYVEX
       </p>
-
     </section>
-
   </main>
-
 </body>
 </html>
