@@ -2168,3 +2168,84 @@ body > .language-btn {
 .topbar .language-btn {
   display: inline-flex;
 }
+
+/* Maintenance screen - external stylesheet for strict CSP */
+#maintenanceView {
+  position: fixed;
+  inset: 0;
+  z-index: 999999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: #050505;
+  color: #fff;
+  text-align: center;
+  font-family: Arial, sans-serif;
+  direction: rtl;
+}
+
+#maintenanceView[hidden] {
+  display: none;
+}
+
+#maintenanceView .maintenance-card {
+  width: 100%;
+  max-width: 650px;
+  padding: 45px 25px;
+  border: 1px solid rgba(255, 0, 60, .55);
+  border-radius: 18px;
+  background: linear-gradient(145deg, #101010, #080808);
+  box-shadow:
+    0 0 20px rgba(255, 0, 60, .18),
+    inset 0 0 20px rgba(255, 0, 60, .04);
+}
+
+#maintenanceView .maintenance-brand {
+  color: #ff1744;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 4px;
+  margin-bottom: 35px;
+  text-shadow: 0 0 12px #ff1744;
+}
+
+#maintenanceView .maintenance-icon {
+  font-size: 55px;
+  color: #ff1744;
+  margin-bottom: 22px;
+  text-shadow: 0 0 20px rgba(255, 23, 68, .8);
+}
+
+#maintenanceView h1 {
+  color: #ff1744;
+  font-size: clamp(25px, 5vw, 38px);
+  margin: 0 0 20px;
+  text-shadow: 0 0 14px rgba(255, 23, 68, .45);
+}
+
+#maintenanceView p {
+  color: #ccc;
+  font-size: 16px;
+  line-height: 2;
+  margin: 0;
+}
+
+#maintenanceView .maintenance-line {
+  width: 90px;
+  height: 3px;
+  margin: 30px auto 0;
+  border-radius: 5px;
+  background: #ff1744;
+  box-shadow: 0 0 15px #ff1744;
+}
+
+@media (max-width: 480px) {
+  #maintenanceView {
+    padding: 16px;
+  }
+
+  #maintenanceView .maintenance-card {
+    padding: 35px 18px;
+  }
+}
