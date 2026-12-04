@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Vercel
+.vercel/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Backups and temporary files
+*.bak
+*.backup
+*.tmp
+*.old
+*~
+
+# Build output
+dist/
+build/
+coverage/
+
+# Operating system
+.DS_Store
+Thumbs.db
