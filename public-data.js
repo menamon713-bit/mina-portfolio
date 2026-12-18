@@ -325,26 +325,40 @@
   // ==============================
 
   function safeSocialUrl(value, platform) {
-    const rawUrl = textValue(value);
+  const rawUrl = textValue(value);
 
-    if (!rawUrl || rawUrl.length > 2048) return "";
+  if (!rawUrl || rawUrl.length > 2048) return "";
 
-    try {
-      const parsed = new URL(rawUrl);
+  const allowedHosts = {
+    github: ["github.com"],
+    facebook: [
+      "facebook.com",
+      "www.facebook.com",
+      "m.facebook.com"
+    ],
+    tiktok: [
+      "tiktok.com",
+      "www.tiktok.com"
+    ],
+    gmail: ["mail.google.com"]
+  };
 
-      if (parsed.protocol !== "https:") return "";
+  const hosts = allowedHosts[platform];
 
-      if (
-        platform === "gmail" &&
-        parsed.hostname !== "mail.google.com"
-      ) {
-        return "";
-      }
+  if (!hosts) return "";
 
-      return parsed.href;
-    } catch {
-      return "";
-    }
+  try {
+    const parsed = new URL(rawUrl);
+
+    if (parsed.protocol !== "https:") return "";
+    if (!hosts.includes(parsed.hostname)) return "";
+    if (parsed.username || parsed.password) return "";
+    if (parsed.port) return "";
+
+    return parsed.href;
+  } catch {
+    return "";
+  }
   }
 
   function renderSocialLinks(socialLinks) {
