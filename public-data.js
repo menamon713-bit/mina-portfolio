@@ -111,6 +111,29 @@
     return typeof value === "string" ? value.trim() : "";
   }
 
+  function safeLocalImageUrl(value) {
+    const rawUrl = textValue(value);
+
+    if (!rawUrl || rawUrl.length > 2000) return "";
+
+    try {
+      const url = new URL(rawUrl, window.location.origin);
+
+      if (
+        (url.protocol !== "https:" && url.protocol !== "http:") ||
+        url.origin !== window.location.origin ||
+        url.username ||
+        url.password
+      ) {
+        return "";
+      }
+
+      return url.href;
+    } catch {
+      return "";
+    }
+  }
+
   function getLocalizedAbout(value, language) {
     const content = textValue(value);
 
@@ -140,6 +163,7 @@
     const name = textValue(profile.full_name);
     const role = textValue(profile.job_title);
     const bio = textValue(profile.short_bio);
+    const imageUrl = safeLocalImageUrl(profile.profile_image);
 
     const about = getLocalizedAbout(
       profile.about,
@@ -164,6 +188,18 @@
     if (about) {
       const element = $(".about-main p");
       if (element) element.textContent = about;
+    }
+
+    if (imageUrl) {
+      const image = $(".profile-image");
+      const fallback = $(".profile-fallback");
+
+      if (image) {
+        image.classList.remove("is-unavailable");
+        image.src = imageUrl;
+      }
+
+      fallback?.classList.remove("is-visible");
     }
   }
 
@@ -207,11 +243,7 @@
   function renderSkills(skills) {
     const container = $(".skills-grid");
 
-    if (
-      !container ||
-      !Array.isArray(skills) ||
-      skills.length === 0
-    ) {
+    if (!container || !Array.isArray(skills)) {
       return;
     }
 
@@ -263,7 +295,10 @@
       fragment.appendChild(card);
     });
 
-    if (!fragment.childNodes.length) return;
+    if (!fragment.childNodes.length) {
+      container.replaceChildren();
+      return;
+    }
 
     container.replaceChildren(fragment);
 
