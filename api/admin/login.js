@@ -18,6 +18,7 @@ const scrypt = promisify(crypto.scrypt);
 const MAX_ATTEMPTS_PER_IP = 5;
 const IP_WINDOW_SECONDS = 900;
 const MAX_PASSWORD_LENGTH = 512;
+const MAX_PASSWORD_BYTES = 2048;
 const MAX_BODY_BYTES = 4096;
 
 function send(res, status, data) {
@@ -36,7 +37,11 @@ function isJsonRequest(req) {
 }
 
 function isPlainObject(value) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
+  if (
+    value === null ||
+    typeof value !== "object" ||
+    Array.isArray(value)
+  ) {
     return false;
   }
 
@@ -48,6 +53,7 @@ function isPlainObject(value) {
   );
 }
 
+// This checks the parsed body size, not the raw incoming stream size.
 function isBodySizeValid(req, body) {
   const contentLength = req.headers?.["content-length"];
 
@@ -78,11 +84,25 @@ function isBodySizeValid(req, body) {
 }
 
 function parseScryptHash(value) {
-  if (typeof value !== "string") return null;
+  if (typeof value !== "string") {
+    return null;
+  }
 
   const parts = value.split("$");
 
-  if (parts.length !== 6 || parts[0] !== "scrypt") {
+  if (
+    parts.length !== 6 ||
+    parts[0] !== "scrypt"
+  ) {
+    return null;
+  }
+
+  // Accept decimal integers only.
+  if (
+    !/^[1-9]\d*$/.test(parts[1]) ||
+    !/^[1-9]\d*$/.test(parts[2]) ||
+    !/^[1-9]\d*$/.test(parts[3])
+  ) {
     return null;
   }
 
@@ -91,14 +111,14 @@ function parseScryptHash(value) {
   const p = Number(parts[3]);
 
   if (
-    !Number.isInteger(N) ||
+    !Number.isSafeInteger(N) ||
     N < 2 ** 14 ||
     N > 2 ** 16 ||
     (N & (N - 1)) !== 0 ||
-    !Number.isInteger(r) ||
+    !Number.isSafeInteger(r) ||
     r < 8 ||
     r > 16 ||
-    !Number.isInteger(p) ||
+    !Number.isSafeInteger(p) ||
     p < 1 ||
     p > 4
   ) {
@@ -132,7 +152,10 @@ function parseScryptHash(value) {
 function getPasswordConfig() {
   const value = process.env.ADMIN_PASSWORD_HASH;
 
-  if (typeof value !== "string" || value.trim() === "") {
+  if (
+    typeof value !== "string" ||
+    value.trim() === ""
+  ) {
     throw new Error("ADMIN_PASSWORD_HASH is missing.");
   }
 
@@ -154,13 +177,27 @@ async function verifyPassword(input, config) {
       N: config.N,
       r: config.r,
       p: config.p,
-      maxmem: 128 * config.N * config.r * 2 + 1024 * 1024
+      maxmem:
+        128 * config.N * config.r * 2 +
+        1024 * 1024
     }
   );
 
   return (
     derived.length === config.hash.length &&
     crypto.timingSafeEqual(derived, config.hash)
+  );
+}
+
+function isValidRateLimitResult(result) {
+  return (
+    result !== null &&
+    typeof result === "object" &&
+    typeof result.allowed === "boolean" &&
+    Number.isSafeInteger(result.count) &&
+    result.count >= 0 &&
+    Number.isSafeInteger(result.retryAfter) &&
+    result.retryAfter >= 1
   );
 }
 
@@ -211,7 +248,7 @@ module.exports = async function handler(req, res) {
     typeof body.password !== "string" ||
     body.password.length === 0 ||
     body.password.length > MAX_PASSWORD_LENGTH ||
-    Buffer.byteLength(body.password, "utf8") > 2048 ||
+    Buffer.byteLength(body.password, "utf8") > MAX_PASSWORD_BYTES ||
     typeof body.totpCode !== "string" ||
     !/^\d{6}$/.test(body.totpCode)
   ) {
@@ -225,7 +262,9 @@ module.exports = async function handler(req, res) {
   try {
     passwordConfig = getPasswordConfig();
   } catch {
-    console.error("[admin-login] Authentication configuration error.");
+    console.error(
+      "[admin-login] Authentication configuration error."
+    );
 
     return send(res, 503, {
       error: "Admin authentication is not configured."
@@ -249,6 +288,10 @@ module.exports = async function handler(req, res) {
       MAX_ATTEMPTS_PER_IP
     );
 
+    if (!isValidRateLimitResult(result)) {
+      throw new Error("INVALID_RATE_LIMIT_RESULT");
+    }
+
     if (!result.allowed) {
       res.setHeader(
         "Retry-After",
@@ -260,7 +303,9 @@ module.exports = async function handler(req, res) {
       });
     }
   } catch {
-    console.error("[admin-login] Rate limit service unavailable.");
+    console.error(
+      "[admin-login] Rate limit service unavailable."
+    );
 
     return send(res, 503, {
       error: "Login service temporarily unavailable."
@@ -275,7 +320,9 @@ module.exports = async function handler(req, res) {
       passwordConfig
     );
   } catch {
-    console.error("[admin-login] Password verification failed.");
+    console.error(
+      "[admin-login] Password verification failed."
+    );
 
     return send(res, 503, {
       error: "Login service temporarily unavailable."
@@ -291,9 +338,13 @@ module.exports = async function handler(req, res) {
   let validTotp;
 
   try {
-    validTotp = await verifyAndConsumeTotp(body.totpCode);
+    validTotp = await verifyAndConsumeTotp(
+      body.totpCode
+    );
   } catch {
-    console.error("[admin-login] MFA verification service unavailable.");
+    console.error(
+      "[admin-login] MFA verification service unavailable."
+    );
 
     return send(res, 503, {
       error: "MFA service is not configured or temporarily unavailable."
@@ -309,7 +360,9 @@ module.exports = async function handler(req, res) {
   try {
     await reset(ipKey);
   } catch {
-    console.error("[admin-login] IP counter reset failed.");
+    console.error(
+      "[admin-login] IP counter reset failed."
+    );
   }
 
   try {
@@ -321,7 +374,9 @@ module.exports = async function handler(req, res) {
       success: true
     });
   } catch {
-    console.error("[admin-login] Session creation failed.");
+    console.error(
+      "[admin-login] Session creation failed."
+    );
 
     return send(res, 503, {
       error: "Could not create admin session."
