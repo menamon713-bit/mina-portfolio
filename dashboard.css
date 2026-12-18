@@ -706,7 +706,7 @@ button.danger-button {
 .primary-button {
   background: linear-gradient(135deg,var(--primary),var(--primary-hover));
   color: #fff;
-  box-shadow: var(--shadow-red);
+  box-shadow: var(--shadow-primary);
 }
 
 .primary-button:hover {
