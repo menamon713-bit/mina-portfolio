@@ -180,21 +180,27 @@
       if (!Number.isFinite(progress)) return;
 
       const safeProgress = Math.min(100, Math.max(0, progress));
+      const finalScale = safeProgress / 100;
 
-      // Web Animations API avoids assigning inline CSS styles.
-      if (typeof bar.animate === "function") {
-        bar.animate(
-          [
-            { transform: "scaleX(0)" },
-            { transform: `scaleX(${safeProgress / 100})` }
-          ],
-          {
-            duration: 900,
-            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-            fill: "forwards"
-          }
-        );
+      if (
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ||
+        typeof bar.animate !== "function"
+      ) {
+        bar.style.setProperty("--progress-scale", String(finalScale));
+        return;
       }
+
+      bar.animate(
+        [
+          { transform: "scaleX(0)" },
+          { transform: `scaleX(${finalScale})` }
+        ],
+        {
+          duration: 900,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          fill: "forwards"
+        }
+      );
     });
   }
 
@@ -229,7 +235,7 @@
         : 0;
 
       const card = document.createElement("article");
-      card.className = "skill-card reveal";
+      card.className = "skill-card reveal visible";
 
       const top = document.createElement("div");
       top.className = "skill-top";
@@ -262,10 +268,6 @@
     container.replaceChildren(fragment);
 
     animateSkillBars(container);
-
-    if (typeof window.refreshReveal === "function") {
-      window.refreshReveal();
-    }
   }
 
   // ==============================
@@ -325,40 +327,40 @@
   // ==============================
 
   function safeSocialUrl(value, platform) {
-  const rawUrl = textValue(value);
+    const rawUrl = textValue(value);
 
-  if (!rawUrl || rawUrl.length > 2048) return "";
+    if (!rawUrl || rawUrl.length > 2048) return "";
 
-  const allowedHosts = {
-    github: ["github.com"],
-    facebook: [
-      "facebook.com",
-      "www.facebook.com",
-      "m.facebook.com"
-    ],
-    tiktok: [
-      "tiktok.com",
-      "www.tiktok.com"
-    ],
-    gmail: ["mail.google.com"]
-  };
+    const allowedHosts = {
+      github: ["github.com"],
+      facebook: [
+        "facebook.com",
+        "www.facebook.com",
+        "m.facebook.com"
+      ],
+      tiktok: [
+        "tiktok.com",
+        "www.tiktok.com"
+      ],
+      gmail: ["mail.google.com"]
+    };
 
-  const hosts = allowedHosts[platform];
+    const hosts = allowedHosts[platform];
 
-  if (!hosts) return "";
+    if (!hosts) return "";
 
-  try {
-    const parsed = new URL(rawUrl);
+    try {
+      const parsed = new URL(rawUrl);
 
-    if (parsed.protocol !== "https:") return "";
-    if (!hosts.includes(parsed.hostname)) return "";
-    if (parsed.username || parsed.password) return "";
-    if (parsed.port) return "";
+      if (parsed.protocol !== "https:") return "";
+      if (!hosts.includes(parsed.hostname)) return "";
+      if (parsed.username || parsed.password) return "";
+      if (parsed.port) return "";
 
-    return parsed.href;
-  } catch {
-    return "";
-  }
+      return parsed.href;
+    } catch {
+      return "";
+    }
   }
 
   function renderSocialLinks(socialLinks) {
