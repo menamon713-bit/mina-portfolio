@@ -18,9 +18,63 @@ const scrypt = promisify(crypto.scrypt);
 const MAX_ATTEMPTS_PER_IP = 5;
 const IP_WINDOW_SECONDS = 900;
 const MAX_PASSWORD_LENGTH = 512;
+const MAX_BODY_BYTES = 4096;
 
 function send(res, status, data) {
   return res.status(status).json(data);
+}
+
+function isJsonRequest(req) {
+  const contentType = req.headers?.["content-type"];
+
+  return (
+    typeof contentType === "string" &&
+    /^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(
+      contentType.trim()
+    )
+  );
+}
+
+function isPlainObject(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return false;
+  }
+
+  const prototype = Object.getPrototypeOf(value);
+
+  return (
+    prototype === Object.prototype ||
+    prototype === null
+  );
+}
+
+function isBodySizeValid(req, body) {
+  const contentLength = req.headers?.["content-length"];
+
+  if (contentLength !== undefined) {
+    if (
+      typeof contentLength !== "string" ||
+      !/^\d+$/.test(contentLength) ||
+      !Number.isSafeInteger(Number(contentLength))
+    ) {
+      return false;
+    }
+
+    if (Number(contentLength) > MAX_BODY_BYTES) {
+      return false;
+    }
+  }
+
+  try {
+    const serialized = JSON.stringify(body);
+
+    return (
+      typeof serialized === "string" &&
+      Buffer.byteLength(serialized, "utf8") <= MAX_BODY_BYTES
+    );
+  } catch {
+    return false;
+  }
 }
 
 function parseScryptHash(value) {
@@ -111,26 +165,47 @@ async function verifyPassword(input, config) {
 }
 
 module.exports = async function handler(req, res) {
-  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Cache-Control", "no-store, max-age=0");
   res.setHeader("X-Content-Type-Options", "nosniff");
 
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
-    return send(res, 405, { error: "Method not allowed." });
+
+    return send(res, 405, {
+      error: "Method not allowed."
+    });
   }
 
   if (!checkSameOrigin(req)) {
-    return send(res, 403, { error: "Forbidden origin." });
+    return send(res, 403, {
+      error: "Forbidden origin."
+    });
+  }
+
+  if (!isJsonRequest(req)) {
+    return send(res, 415, {
+      error: "Content-Type must be application/json."
+    });
   }
 
   const body = req.body;
 
+  if (!isPlainObject(body)) {
+    return send(res, 400, {
+      error: "Invalid request."
+    });
+  }
+
+  if (!isBodySizeValid(req, body)) {
+    return send(res, 413, {
+      error: "Request body is too large or invalid."
+    });
+  }
+
+  const keys = Object.keys(body);
+
   if (
-    !body ||
-    typeof body !== "object" ||
-    Array.isArray(body) ||
-    Object.getPrototypeOf(body) !== Object.prototype ||
-    Object.keys(body).length !== 2 ||
+    keys.length !== 2 ||
     !Object.prototype.hasOwnProperty.call(body, "password") ||
     !Object.prototype.hasOwnProperty.call(body, "totpCode") ||
     typeof body.password !== "string" ||
@@ -140,7 +215,9 @@ module.exports = async function handler(req, res) {
     typeof body.totpCode !== "string" ||
     !/^\d{6}$/.test(body.totpCode)
   ) {
-    return send(res, 400, { error: "Invalid request." });
+    return send(res, 400, {
+      error: "Invalid request."
+    });
   }
 
   let passwordConfig;
@@ -173,7 +250,10 @@ module.exports = async function handler(req, res) {
     );
 
     if (!result.allowed) {
-      res.setHeader("Retry-After", String(result.retryAfter));
+      res.setHeader(
+        "Retry-After",
+        String(result.retryAfter)
+      );
 
       return send(res, 429, {
         error: "Too many login attempts. Try again later."
