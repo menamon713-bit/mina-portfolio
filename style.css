@@ -9,10 +9,10 @@
   --surface: #101725;
   --surface-hover: #151e2e;
   --surface-glass: rgba(16, 23, 37, .88);
-  --primary: #ff304b;
-  --primary-hover: #e51f3b;
-  --primary-soft: rgba(255, 48, 75, .12);
-  --primary-border: rgba(255, 48, 75, .3);
+  --primary: #4f83ff;
+  --primary-hover: #3268e8;
+  --primary-soft: rgba(79, 131, 255, .14);
+  --primary-border: rgba(79, 131, 255, .32);
   --blue: #668cff;
   --text: #f4f5f8;
   --text-secondary: #b5bdca;
@@ -39,10 +39,10 @@
   --surface: #fff;
   --surface-hover: #f2f3f7;
   --surface-glass: rgba(255, 255, 255, .9);
-  --primary: #e51f3b;
-  --primary-hover: #c81731;
-  --primary-soft: rgba(229, 31, 59, .09);
-  --primary-border: rgba(229, 31, 59, .22);
+  --primary: #3268e8;
+  --primary-hover: #2454c7;
+  --primary-soft: rgba(50, 104, 232, .10);
+  --primary-border: rgba(50, 104, 232, .24);
   --text: #171923;
   --text-secondary: #4f5665;
   --muted: #747d8d;
@@ -223,12 +223,6 @@ html[lang="en"] .project-category {
   filter: blur(110px);
   opacity: .08;
   animation: glowPulse 9s ease-in-out infinite alternate;
-}
-
-.bg-glow-red {
-  top: 20%;
-  inset-inline-start: -180px;
-  background: #ff304b;
 }
 
 .bg-glow-blue {
