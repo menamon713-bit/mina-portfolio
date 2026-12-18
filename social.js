@@ -59,24 +59,41 @@
     })[char]);
   }
 
-  function safeExternalUrl(value) {
-    try {
-      const url = new URL(String(value));
+  function safeExternalUrl(value, platform) {
+  const allowedHosts = {
+    github: ["github.com"],
+    gmail: ["mail.google.com"],
+    facebook: [
+      "facebook.com",
+      "www.facebook.com",
+      "m.facebook.com"
+    ],
+    tiktok: [
+      "tiktok.com",
+      "www.tiktok.com"
+    ]
+  };
 
-      if (
-        url.protocol !== "https:" ||
-        !url.hostname ||
-        url.username ||
-        url.password
-      ) {
-        return null;
-      }
+  try {
+    const url = new URL(String(value));
+    const hosts = allowedHosts[platform];
 
-      return url.href;
-    } catch {
+    if (
+      url.protocol !== "https:" ||
+      !hosts ||
+      !hosts.includes(url.hostname.toLowerCase()) ||
+      url.username ||
+      url.password ||
+      url.port
+    ) {
       return null;
     }
+
+    return url.href;
+  } catch {
+    return null;
   }
+}
 
   function toast(message, type = "success") {
     const element = $("#adminToast");
