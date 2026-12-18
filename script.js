@@ -380,7 +380,7 @@
     const imageUrl = safeImageUrl(project.image_url);
 
     if (imageUrl) {
-             const wrapper = makeElement("div", "project-image");
+      const wrapper = makeElement("div", "project-image");
       const image = document.createElement("img");
 
       image.src = imageUrl;
@@ -431,7 +431,7 @@
     return visual;
   }
 
-  function makeProjectActions(project) {
+     function makeProjectActions(project) {
     const actions = makeElement("div", "project-actions");
 
     const liveUrl = safeHttpUrl(project.live_url);
@@ -793,7 +793,7 @@
     }
   }
 
-   /* LANGUAGE */
+  /* LANGUAGE */
 
   const languageToggle = $("#languageToggle");
   const themeToggle = $("#themeToggle");
@@ -973,7 +973,7 @@
     );
   });
 
-  /* THEME */
+   /* THEME */
 
   function setTheme(theme) {
     const selectedTheme =
@@ -1147,7 +1147,7 @@
     handleHashNavigation
   );
 
-   /* MODALS */
+  /* MODALS */
 
   let previousFocus = null;
 
@@ -1376,7 +1376,7 @@
     });
   });
 
-  /* REVEAL ANIMATIONS */
+   /* REVEAL ANIMATIONS */
 
   let revealObserver = null;
 
@@ -1423,9 +1423,7 @@
     $$(".skill-progress", container).forEach(skill => {
       if (animatedSkills.has(skill)) return;
 
-      const progress = Number(
-        skill.dataset.progress
-      );
+      const progress = Number(skill.dataset.progress);
 
       if (!Number.isFinite(progress)) return;
 
@@ -1434,13 +1432,43 @@
         Math.max(0, progress)
       );
 
-      skill.style.width = "0%";
+      const finalScale = safeProgress / 100;
 
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          skill.style.width = `${safeProgress}%`;
-        });
-      });
+      skill.dataset.progress = String(safeProgress);
+
+      skill.classList.add("progress-ready");
+
+      skill.setAttribute(
+        "aria-valuenow",
+        String(safeProgress)
+      );
+
+      if (
+        window.matchMedia?.(
+          "(prefers-reduced-motion: reduce)"
+        ).matches ||
+        typeof skill.animate !== "function"
+      ) {
+        skill.style.setProperty(
+          "--progress-scale",
+          String(finalScale)
+        );
+
+        animatedSkills.add(skill);
+        return;
+      }
+
+      skill.animate(
+        [
+          { transform: "scaleX(0)" },
+          { transform: `scaleX(${finalScale})` }
+        ],
+        {
+          duration: 900,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          fill: "forwards"
+        }
+      );
 
       animatedSkills.add(skill);
     });
@@ -1453,8 +1481,8 @@
 
   if (profileImage && profileFallback) {
     const showFallback = () => {
-      profileImage.style.display = "none";
-      profileFallback.style.display = "flex";
+      profileImage.classList.add("is-unavailable");
+      profileFallback.classList.add("is-visible");
     };
 
     profileImage.addEventListener(
