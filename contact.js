@@ -175,10 +175,15 @@
       }
 
       if (!response.ok) {
-        throw new Error("REQUEST_FAILED");
-      }
+  throw new Error("REQUEST_FAILED");
+}
 
-      return result;
+if (!result || result.success !== true) {
+  throw new Error("REQUEST_FAILED");
+}
+
+return result;
+      
     } finally {
       clearTimeout(timeoutId);
     }
