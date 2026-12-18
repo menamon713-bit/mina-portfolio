@@ -60,40 +60,50 @@
   }
 
   function safeExternalUrl(value, platform) {
-  const allowedHosts = {
-    github: ["github.com"],
-    gmail: ["mail.google.com"],
-    facebook: [
-      "facebook.com",
-      "www.facebook.com",
-      "m.facebook.com"
-    ],
-    tiktok: [
-      "tiktok.com",
-      "www.tiktok.com"
-    ]
-  };
-
-  try {
-    const url = new URL(String(value));
-    const hosts = allowedHosts[platform];
+    const allowedHosts = {
+      github: ["github.com"],
+      gmail: ["mail.google.com"],
+      facebook: [
+        "facebook.com",
+        "www.facebook.com",
+        "m.facebook.com"
+      ],
+      tiktok: [
+        "tiktok.com",
+        "www.tiktok.com"
+      ]
+    };
 
     if (
-      url.protocol !== "https:" ||
-      !hosts ||
-      !hosts.includes(url.hostname.toLowerCase()) ||
-      url.username ||
-      url.password ||
-      url.port
+      typeof value !== "string" ||
+      !value.trim() ||
+      value.length > 2048
     ) {
       return null;
     }
 
-    return url.href;
-  } catch {
-    return null;
+    const hosts = allowedHosts[platform];
+
+    if (!hosts) return null;
+
+    try {
+      const url = new URL(value);
+
+      if (
+        url.protocol !== "https:" ||
+        !hosts.includes(url.hostname.toLowerCase()) ||
+        url.username ||
+        url.password ||
+        url.port
+      ) {
+        return null;
+      }
+
+      return url.href;
+    } catch {
+      return null;
+    }
   }
-}
 
   function toast(message, type = "success") {
     const element = $("#adminToast");
@@ -120,9 +130,8 @@
     if (!element) return;
 
     element.textContent = message;
-    element.style.color = isError
-      ? "var(--danger)"
-      : "var(--success)";
+    element.classList.toggle("is-error", Boolean(message) && isError);
+    element.classList.toggle("is-success", Boolean(message) && !isError);
   }
 
   function getPlatformData(platform) {
@@ -519,18 +528,8 @@
       return "اختر المنصة وأدخل رابط الحساب.";
     }
 
-    if (
-      !getPlatformData(payload.platform) &&
-      state.editingId === null
-    ) {
-      return "هذه المنصة غير متاحة للإضافة.";
-    }
-
-    if (
-      !getPlatformData(payload.platform) &&
-      state.legacyPlatform !== payload.platform
-    ) {
-      return "لا يمكن إضافة هذه المنصة.";
+    if (!getPlatformData(payload.platform)) {
+      return "هذه المنصة غير مدعومة. لا يمكن حفظ رابطها.";
     }
 
     if (
@@ -540,8 +539,8 @@
       return "قيمة ترتيب الظهور غير صحيحة.";
     }
 
-    if (!safeExternalUrl(payload.url)) {
-      return "أدخل رابط HTTPS صحيحًا.";
+    if (!safeExternalUrl(payload.url, payload.platform)) {
+      return "الرابط لا يطابق الدومين الرسمي للمنصة المختارة.";
     }
 
     return null;
@@ -559,8 +558,7 @@
     const links = [...state.links].sort((a, b) =>
       Number(a.sort_order || 0) -
       Number(b.sort_order || 0) ||
-      Number(a.id || 0) -
-      Number(b.id || 0)
+      Number(a.id || 0) - Number(b.id || 0)
     );
 
     $("#socialCount").textContent =
@@ -578,7 +576,7 @@
 
     tbody.innerHTML = links.map(link => {
       const visible = link.is_visible === true;
-      const safeUrl = safeExternalUrl(link.url);
+      const safeUrl = safeExternalUrl(link.url, link.platform);
 
       return `
         <tr>
