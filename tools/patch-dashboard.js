@@ -48,7 +48,7 @@ if (js.includes("data-progress")) {
   // NOTE: replacements are passed as functions on purpose. A plain string
   // would make String.replace turn every "$$" into a single "$".
   const progressSpan =
-    '<span data-progress="${Math.max(0, Math.min(100, Number(skill.progress) || 0))}"></span>';
+    `<span data-progress="\${Math.max(0, Math.min(100, Number(skill.progress) || 0))}"></span>`;
 
   js = js.replace(styleSpan, () => progressSpan);
 
