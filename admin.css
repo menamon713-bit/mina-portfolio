@@ -7,9 +7,9 @@
 --text: #f1f3f6;
 --muted: #929baa;
 
---accent: #d52b3e;
---accent-hover: #ed4052;
---accent-soft: rgba(213, 43, 62, .13);
+--accent: #4f83ff;
+--accent-hover: #3268e8;
+--accent-soft: rgba(79, 131, 255, .14);
 
 --blue: #3478c9;
 --blue-soft: rgba(52, 120, 201, .13);
@@ -76,7 +76,7 @@ padding: 22px;
 background:
 radial-gradient(
 ellipse at 50% 15%,
-rgba(213, 43, 62, .13),
+rgba(79, 131, 255, .08),
 transparent 55%
 ),
 radial-gradient(
@@ -98,7 +98,7 @@ border-radius: 19px;
 
 box-shadow:
 0 25px 70px rgba(0, 0, 0, .4),
-0 0 35px rgba(213, 43, 62, .04);
+0 0 35px rgba(79, 131, 255, .04);
 }
 
 .brand {
@@ -114,7 +114,7 @@ align-items: center;
 justify-content: center;
 margin: 0 auto 17px;
 
-border: 1px solid rgba(213, 43, 62, .4);
+border: 1px solid rgba(79, 131, 255, .4);
 border-radius: 17px;
 
 background: var(--accent-soft);
@@ -123,7 +123,7 @@ color: var(--accent);
 font-size: 28px;
 font-weight: 800;
 
-box-shadow: 0 0 30px rgba(213, 43, 62, .12);
+box-shadow: 0 0 30px rgba(79, 131, 255, .12);
 }
 
 .brand h1 {
@@ -228,7 +228,7 @@ transition: background .2s, transform .2s, box-shadow .2s;
 
 .primary-btn:hover {
 background: var(--accent-hover);
-box-shadow: 0 7px 22px rgba(213, 43, 62, .2);
+box-shadow: 0 7px 22px rgba(79, 131, 255, .2);
 }
 
 .primary-btn:active {
