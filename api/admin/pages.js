@@ -20,7 +20,7 @@ const FIELDS = [
 ];
 
 const STRING_LIMITS = {
-  slug: 150,
+  slug: 100,
   title_ar: 500,
   title_en: 500,
   content_ar: 30000,
