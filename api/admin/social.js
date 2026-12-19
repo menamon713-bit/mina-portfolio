@@ -240,7 +240,7 @@ module.exports = async function handler(req, res) {
       `);
 
       await writeAuditLog(sql, {
-        action: "socialLink.created",
+        action: "social.created",
         entityType: "site_social_links",
         entityId: rows[0].id,
         description: "Created social link."
@@ -288,7 +288,7 @@ module.exports = async function handler(req, res) {
       }
 
       await writeAuditLog(sql, {
-        action: "socialLink.updated",
+        action: "social.updated",
         entityType: "site_social_links",
         entityId: rows[0].id,
         description: "Updated social link."
@@ -320,7 +320,7 @@ module.exports = async function handler(req, res) {
       }
 
       await writeAuditLog(sql, {
-        action: "socialLink.deleted",
+        action: "social.deleted",
         entityType: "site_social_links",
         entityId: rows[0].id,
         description: "Deleted social link."
