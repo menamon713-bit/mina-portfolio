@@ -6,7 +6,7 @@ Scope: GitHub branch `security-audit`, Neon audit branch `br-sparkling-cherry-b9
 
 - Neon production snapshot `pre-security-hardening-2026-12-19` exists (snapshot `snap-blue-voice-b9ceup01`).
 - Snapshot restore test succeeded into isolated branch `br-frosty-shape-b9dmhzsx` with `finalize=false`. The restored branch accepted SQL connections; its public/private table inventory exactly matched production (13 tables).
-- On the Neon security-audit branch, all 13 application tables in `public`/ `private` have both RLS and FORCE RLS enabled. The private nonce table has no RLS policies and is not accessible to the runtime role by the previously executed privilege checks.
+- On the Neon security-audit branch, all 14 application tables in `public`/`private` have both RLS and FORCE RLS enabled. The private nonce table has no RLS policies and is not accessible to the runtime role by the previously executed privilege checks.
 - Runtime role is not a superuser, does not have BYPASSRLS/CREATEDB/CREATEROLE, and prior runtime tests confirmed it sees no contact messages or audit-log rows and cannot read admin secrets or TRUNCATE project rows. A read-only privilege check confirms it has a table-level SELECT grant on `contact_messages`; row visibility is restricted by RLS, so this is not equivalent to unrestricted data access.
 - Admin HMAC token replay prevention migration exists on this branch and the prior transaction-scoped replay tests passed.
 - Reviewed admin API route guards: admin routes use authentication; write routes also apply same-origin checks and the write guard (login has its own origin, body, MFA, and rate-limit checks).
@@ -16,7 +16,7 @@ Scope: GitHub branch `security-audit`, Neon audit branch `br-sparkling-cherry-b9
 
 ## Findings / work remaining
 
-1. Admin audit trail is incomplete. `api/admin/content.js` writes content/SEO records without writing an audit event; `pages.js`, `skills.js`, and `social.js` mutations also do not write audit events. The current audit helper allowlists only settings and project events. This is an accountability gap, not proof of an authorization bypass.
+1. **Resolved on the audit branch:** admin mutations to `site_content`, `site_pages`, `site_skills`, `site_social_links`, and `site_seo` now create audit records through database triggers in the same transaction. `site_profile` updates are also covered. This makes the data change fail/roll back if its audit insert fails. Trigger behavior was exercised with insert/update/delete on an isolated test page and an update on the audit branch profile; test log rows were removed afterward. The read-only posture check confirms six audited tables and the runtime role's required INSERT/EXECUTE privileges. Project and contact-message mutations retain their existing atomic CTE audit inserts; general settings retain their existing atomic audit CTE.
 2. Vercel environment metadata still contains the legacy `ADMIN_PASSWORD` key for both Production and Preview. Code uses `ADMIN_PASSWORD_HASH`; the legacy key should be removed in Vercel UI. The available Vercel account actions in this audit session expose no delete-environment-variable operation, so it was not altered.
 3. `x-forwarded-for` is the sole client-IP source and comma-separated proxy chains are rejected. Its trust boundary must be verified against Vercel's actual request-header behavior before claiming IP spoofing resistance.
 4. Public Neon connectivity remains enabled. It was not restricted because the deployed Vercel egress IP allowlist is not established; changing it could break production connectivity.
@@ -24,7 +24,7 @@ Scope: GitHub branch `security-audit`, Neon audit branch `br-sparkling-cherry-b9
 6. A complete browser-based XSS test, dependency vulnerability scan, full API integration test suite, and restore drill against application behavior remain outstanding.
 7. The Neon production branch is not marked protected; the current account/plan rejected the protection change.
 
-## Deployment boundary
+8. The atomic audit trigger migration is applied only to the isolated Neon security-audit branch and committed as `db/migrations/20261219_atomic_admin_audit_triggers.sql`. The latest Vercel preview build for commit `b651b055ad9bcc70ec3dc8e968d136982298fff6` reached READY; this is a build result, not a full authenticated API integration test.\n\n## Deployment boundary
 
 The latest production deployment remains on GitHub `main`; the security branch has not been merged or deployed. No production database schema, Vercel environment value, or production deployment was changed during this audit.
 
