@@ -28,4 +28,18 @@ SELECT
   has_table_privilege('mash_app_runtime', 'public.contact_messages', 'SELECT') AS runtime_has_contact_select_grant,
   (SELECT grant_count = 0 FROM public_grants) AS no_public_or_anon_table_grants,
   has_table_privilege('mash_app_runtime', 'private.admin_token_nonces', 'SELECT') AS runtime_can_read_admin_nonces,
-  has_table_privilege('mash_app_runtime', 'private.admin_token_nonces', 'INSERT') AS runtime_can_insert_admin_nonces;
+  has_table_privilege('mash_app_runtime', 'private.admin_token_nonces', 'INSERT') AS runtime_can_insert_admin_nonces,
+  has_table_privilege('mash_app_runtime', 'public.admin_activity_logs', 'INSERT') AS runtime_can_insert_audit_logs,
+  has_function_privilege('mash_app_runtime', 'public.audit_admin_mutation()', 'EXECUTE') AS runtime_can_execute_audit_trigger,
+  (
+    SELECT count(DISTINCT event_object_table)::integer
+    FROM information_schema.triggers
+    WHERE event_object_schema = 'public'
+      AND trigger_name IN (
+        'audit_site_content_mutation',
+        'audit_site_pages_mutation',
+        'audit_site_skills_mutation',
+        'audit_site_social_links_mutation',
+        'audit_site_seo_mutation'
+      )
+  ) AS tables_with_atomic_audit_triggers;
