@@ -294,7 +294,7 @@
   let projectsLoading = false;
 
   const PROJECTS_CACHE_KEY = "mash-public-projects-v1";
-  const PROJECTS_CACHE_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
+  const PROJECTS_CACHE_MAX_AGE = 60 * 1000;
 
   function readCachedProjects() {
     const raw = safeStorage.get(PROJECTS_CACHE_KEY);
@@ -833,7 +833,7 @@
           headers: {
             Accept: "application/json"
           },
-          cache: "default",
+          cache: "no-cache",
           credentials: "same-origin"
         }
       );
