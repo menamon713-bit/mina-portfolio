@@ -293,6 +293,47 @@
   let projectsLoaded = false;
   let projectsLoading = false;
 
+  const PROJECTS_CACHE_KEY = "mash-public-projects-v1";
+  const PROJECTS_CACHE_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
+
+  function readCachedProjects() {
+    const raw = safeStorage.get(PROJECTS_CACHE_KEY);
+
+    if (!raw) return null;
+
+    try {
+      const cached = JSON.parse(raw);
+
+      if (
+        !cached ||
+        !Array.isArray(cached.projects) ||
+        !Number.isFinite(cached.savedAt) ||
+        Date.now() - cached.savedAt > PROJECTS_CACHE_MAX_AGE
+      ) {
+        return null;
+      }
+
+      return cached.projects.filter(project =>
+        project &&
+        typeof project === "object" &&
+        !Array.isArray(project) &&
+        project.is_visible !== false
+      );
+    } catch {
+      return null;
+    }
+  }
+
+  function saveCachedProjects(projects) {
+    safeStorage.set(
+      PROJECTS_CACHE_KEY,
+      JSON.stringify({
+        savedAt: Date.now(),
+        projects
+      })
+    );
+  }
+
   function currentDictionary() {
     return translations[html.lang] || translations.ar;
   }
@@ -766,11 +807,23 @@
       return;
     }
 
+    if (!projectsLoaded) {
+      const cachedProjects = readCachedProjects();
+
+      if (cachedProjects) {
+        projectsData = cachedProjects;
+        projectsLoaded = true;
+        renderProjects();
+      }
+    }
+
     projectsLoading = true;
 
-    showProjectsStatus(
-      currentDictionary().projectsLoading
-    );
+    if (!projectsLoaded) {
+      showProjectsStatus(
+        currentDictionary().projectsLoading
+      );
+    }
 
     try {
       const response = await fetch(
@@ -780,7 +833,7 @@
           headers: {
             Accept: "application/json"
           },
-          cache: "no-store",
+          cache: "default",
           credentials: "same-origin"
         }
       );
@@ -816,18 +869,18 @@
       );
 
       projectsLoaded = true;
-
+      saveCachedProjects(projectsData);
       renderProjects();
 
     } catch (error) {
       console.error("Projects loading error:", error);
 
-      projectsLoaded = false;
-
-      showProjectsStatus(
-        currentDictionary().projectsError,
-        true
-      );
+      if (!projectsLoaded) {
+        showProjectsStatus(
+          currentDictionary().projectsError,
+          true
+        );
+      }
 
     } finally {
       projectsLoading = false;
@@ -1578,9 +1631,9 @@
     refreshReveal();
     animateSkills(document);
 
-    if (selectedPage === "projects") {
-      loadProjects();
-    }
+    // Fetch projects before the visitor opens the projects section.
+    // Cached projects render immediately; the request refreshes them in the background.
+    loadProjects(true);
   }
 
   if (document.readyState === "loading") {
