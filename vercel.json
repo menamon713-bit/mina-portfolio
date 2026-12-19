@@ -72,6 +72,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/telegram/webhook",
+      "destination": "/api/health?telegram=webhook"
+    },
+    {
       "source": "/:slug",
       "destination": "/"
     }
