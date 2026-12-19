@@ -1047,6 +1047,7 @@
       const searchable = [
         message.name,
         message.email,
+        message.phone,
         message.subject,
         message.message
       ].join(" ").toLowerCase();
@@ -1139,6 +1140,10 @@
       <div class="message-detail">
         <strong>البريد الإلكتروني</strong>
         <p>${escapeHTML(message.email)}</p>
+      </div>
+      <div class="message-detail">
+        <strong>رقم الهاتف</strong>
+        <p><a href="tel:${escapeHTML(message.phone || "")}" dir="ltr">${escapeHTML(message.phone || "غير متوفر للرسائل القديمة")}</a></p>
       </div>
       <div class="message-detail">
         <strong>الموضوع</strong>
