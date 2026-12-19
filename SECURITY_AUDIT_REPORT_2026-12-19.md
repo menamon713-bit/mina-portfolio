@@ -7,7 +7,7 @@ Scope: GitHub branch `security-audit`, Neon audit branch `br-sparkling-cherry-b9
 - Neon production snapshot `pre-security-hardening-2026-12-19` exists (snapshot `snap-blue-voice-b9ceup01`).
 - Snapshot restore test succeeded into isolated branch `br-frosty-shape-b9dmhzsx` with `finalize=false`. The restored branch accepted SQL connections; its public/private table inventory exactly matched production (13 tables).
 - On the Neon security-audit branch, all 13 application tables in `public`/ `private` have both RLS and FORCE RLS enabled. The private nonce table has no RLS policies and is not accessible to the runtime role by the previously executed privilege checks.
-- Runtime role is not a superuser, does not have BYPASSRLS/CREATEDB/CREATEROLE, and prior runtime tests confirmed it cannot read admin secrets, contact messages, or audit logs, nor TRUNCATE project rows.
+- Runtime role is not a superuser, does not have BYPASSRLS/CREATEDB/CREATEROLE, and prior runtime tests confirmed it sees no contact messages or audit-log rows and cannot read admin secrets or TRUNCATE project rows. A read-only privilege check confirms it has a table-level SELECT grant on `contact_messages`; row visibility is restricted by RLS, so this is not equivalent to unrestricted data access.
 - Admin HMAC token replay prevention migration exists on this branch and the prior transaction-scoped replay tests passed.
 - Reviewed admin API route guards: admin routes use authentication; write routes also apply same-origin checks and the write guard (login has its own origin, body, MFA, and rate-limit checks).
 - Reviewed identified frontend `innerHTML` sinks in `projects.js` and `dashboard.js`: dynamic record fields are passed through `escapeHTML`; static template strings contain no user-supplied content. This is a source review, not a browser-based XSS penetration test.
@@ -31,3 +31,5 @@ The latest production deployment remains on GitHub `main`; the security branch h
 ## Assessment
 
 This report records verified controls and unresolved items; it is not a penetration-test certification and does not establish a numeric security score or guarantee absence of vulnerabilities.
+
+- Added `db/tests/security_posture_checks.sql` and executed its equivalent read-only query on the isolated audit branch: 14 public/private base tables counted (including the nonce table), all had RLS+FORCE RLS; no table grants to PUBLIC/anon/authenticated; runtime role cannot create in either schema, truncate projects, or access private admin/nonce tables. The query confirms the runtime SELECT grant on `contact_messages`, which must be interpreted together with its RLS policy.
