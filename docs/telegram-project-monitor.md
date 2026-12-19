@@ -1,34 +1,42 @@
 # Telegram project monitor
 
-The Telegram webhook is a read-only monitoring interface. It does not perform deployments, modify files, or write to the database.
+The Telegram webhook is a read-only monitoring interface. It does not perform deployments, modify repository files, or write to the database.
 
-## Vercel environment variables
+## Production environment
 
-Add these to the **Preview** environment first:
+In Vercel, configure these variables for the **Production** environment:
 
-- \`TELEGRAM_BOT_TOKEN\`: the bot token from BotFather.
-- \`TELEGRAM_CHAT_IDS\`: the numeric Telegram private chat/user ID allowlisted to receive commands.
-- \`TELEGRAM_WEBHOOK_SECRET\`: a random value of 32–256 characters using only letters, digits, underscores, and hyphens.
-- \`SITE_BASE_URL\`: optional; defaults to \`https://mina-portfolio-pied.vercel.app\`.
+- `TELEGRAM_BOT_TOKEN`: token issued by BotFather.
+- `TELEGRAM_CHAT_IDS`: comma-separated numeric private chat/user IDs allowed to use the monitor.
+- `TELEGRAM_WEBHOOK_SECRET`: random value of 32–256 characters using only letters, digits, underscores, and hyphens.
+- `SITE_BASE_URL`: optional HTTPS origin; defaults to `https://mina-portfolio-pied.vercel.app`.
 
-The database check uses \`DATABASE_URL\` and reports the database role returned by PostgreSQL. It expects \`mash_app_runtime\`; it does not use the admin RLS token or owner credentials.
+The monitor's database check uses the Production `DATABASE_URL`. It reports the connected PostgreSQL role and expects `mash_app_runtime`. It does not use owner credentials or the admin RLS token.
 
-## Register the webhook
+Do not place tokens, secrets, or database URLs in source control, chat messages, screenshots, or public URLs.
 
-After the Preview deployment is ready, register its URL with Telegram using Bot API \`setWebhook\`. Supply the deployment's exact HTTPS URL ending in \`/api/telegram/webhook\`, and set Telegram's \`secret_token\` to the exact value of \`TELEGRAM_WEBHOOK_SECRET\`.
+## Register the Production webhook
 
-Do not put the bot token or webhook secret in source control, chat messages, screenshots, or public URLs. Use a private terminal session or a trusted secret manager for the Bot API request. Telegram sends the secret in the \`X-Telegram-Bot-Api-Secret-Token\` header.
+After the Production deployment containing this route is ready, register the exact Production URL with Telegram using Bot API `setWebhook`:
+
+`https://mina-portfolio-pied.vercel.app/api/telegram/webhook`
+
+Set Telegram's `secret_token` to the exact value of `TELEGRAM_WEBHOOK_SECRET`. Perform the registration from a private terminal session or trusted secret manager; never paste the token or secret into a public issue or chat.
+
+Telegram sends the secret in the `X-Telegram-Bot-Api-Secret-Token` header. The endpoint rejects requests without a matching secret.
 
 ## Commands
 
-- \`/start\`, \`/help\`
-- \`/status\`, \`/health\`
-- \`/site\`
-- \`/database\`
-- \`/security\`
+- `/start`, `/help`
+- `/status`, `/health`
+- `/site`
+- `/database`
+- `/security`
 
-Only private messages from IDs in \`TELEGRAM_CHAT_IDS\` are processed. Updates are deduplicated through the existing Redis-compatible rate-limit store. No raw IP addresses, credentials, or session tokens are sent to Telegram.
+Only private messages from IDs in `TELEGRAM_CHAT_IDS` are processed. Updates are deduplicated through the existing Redis-compatible rate-limit store. No raw IP addresses, credentials, or session tokens are sent to Telegram.
 
-## Limitations
+## Current limitations
 
-This first version does not yet query Vercel deployment history or GitHub Actions. Those require separately scoped read-only API credentials and will be added after the webhook and health checks are verified on Preview.
+This version checks website availability, database connectivity/runtime role, and the presence of security-monitor configuration. It does not yet retrieve Vercel deployment history, GitHub activity, or detailed audit events. It is a read-only status bot, not a complete project observability platform.
+
+A successful HTTP response or health check does not prove that the application is free of vulnerabilities.
