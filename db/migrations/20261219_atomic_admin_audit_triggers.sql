@@ -19,6 +19,7 @@ BEGIN
     WHEN 'site_skills' THEN 'site_skills'
     WHEN 'site_social_links' THEN 'site_social_links'
     WHEN 'site_seo' THEN 'site_seo'
+    WHEN 'site_profile' THEN 'site_profile'
     ELSE NULL
   END;
 
@@ -42,12 +43,17 @@ BEGIN
   v_action := CASE
     WHEN TG_TABLE_NAME = 'site_seo' AND TG_OP <> 'DELETE' THEN 'seo.saved'
     WHEN TG_TABLE_NAME = 'site_seo' AND TG_OP = 'DELETE' THEN 'seo.deleted'
+    WHEN TG_TABLE_NAME = 'site_profile' AND TG_OP = 'UPDATE' THEN 'profile.updated'
     WHEN TG_TABLE_NAME = 'site_content' THEN 'content.' || v_operation
     WHEN TG_TABLE_NAME = 'site_pages' THEN 'page.' || v_operation
     WHEN TG_TABLE_NAME = 'site_skills' THEN 'skill.' || v_operation
     WHEN TG_TABLE_NAME = 'site_social_links' THEN 'social.' || v_operation
     ELSE NULL
   END;
+
+  IF v_action IS NULL THEN
+    RAISE EXCEPTION 'AUDIT_UNSUPPORTED_OPERATION';
+  END IF;
 
   INSERT INTO public.admin_activity_logs (
     action, entity_type, entity_id, description
@@ -90,4 +96,10 @@ FOR EACH ROW EXECUTE FUNCTION public.audit_admin_mutation();
 DROP TRIGGER IF EXISTS audit_site_seo_mutation ON public.site_seo;
 CREATE TRIGGER audit_site_seo_mutation
 AFTER INSERT OR UPDATE OR DELETE ON public.site_seo
+FOR EACH ROW EXECUTE FUNCTION public.audit_admin_mutation();
+
+
+DROP TRIGGER IF EXISTS audit_site_profile_mutation ON public.site_profile;
+CREATE TRIGGER audit_site_profile_mutation
+AFTER UPDATE ON public.site_profile
 FOR EACH ROW EXECUTE FUNCTION public.audit_admin_mutation();
