@@ -99,6 +99,17 @@
         return null;
       }
 
+      if (platform === "tiktok") {
+        if (!/^\/@[A-Za-z0-9._]+\/?$/.test(url.pathname)) {
+          return null;
+        }
+
+        url.hostname = "www.tiktok.com";
+        url.pathname = url.pathname.replace(/\/$/, "");
+        url.search = "";
+        url.hash = "";
+      }
+
       return url.href;
     } catch {
       return null;
