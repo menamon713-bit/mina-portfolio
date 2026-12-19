@@ -33,43 +33,6 @@ function getTelegramConfig() {
   return { token, chatIds };
 }
 
-async function sendTelegramAlert(config, message) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TELEGRAM_TIMEOUT_MS);
-
-  try {
-    const response = await fetch(
-      `https://api.telegram.org/bot${config.token}/sendMessage`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          chat_id: "",
-          text: message,
-          disable_web_page_preview: true
-        }),
-        signal: controller.signal
-      }
-    );
-
-    if (!response.ok) {
-      throw new Error("TELEGRAM_DELIVERY_FAILED");
-    }
-
-    const result = await response.json();
-
-    if (!result || result.ok !== true) {
-      throw new Error("TELEGRAM_DELIVERY_FAILED");
-    }
-
-    return true;
-  } catch {
-    throw new Error("TELEGRAM_DELIVERY_FAILED");
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 async function recordAdminLoginFailure(clientKey, reason) {
   const allowedReasons = new Set([
     "invalid_password",
@@ -79,7 +42,7 @@ async function recordAdminLoginFailure(clientKey, reason) {
 
   if (
     typeof clientKey !== "string" ||
-    !/^ip:[a-f0-9:.]+(?:::\/64)?$|^ip:\d{1,3}(?:\.\d{1,3}){3}$/.test(clientKey) ||
+    !/^ip:[a-f0-9:.]+(?:\/64)?$/i.test(clientKey) ||
     !allowedReasons.has(reason)
   ) {
     return;
