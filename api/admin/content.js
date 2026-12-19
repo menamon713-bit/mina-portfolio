@@ -585,7 +585,7 @@ module.exports = async function handler(req, res) {
         RETURNING *
       `);
 
-      return res.status(201).json({
+        return res.status(201).json({
         message: "Content created successfully.",
         item: rows[0]
       });
@@ -626,7 +626,7 @@ module.exports = async function handler(req, res) {
         return sendError(res, 404, "Content not found.");
       }
 
-      return res.status(200).json({
+        return res.status(200).json({
         message: "Content updated successfully.",
         item: rows[0]
       });
@@ -653,7 +653,7 @@ module.exports = async function handler(req, res) {
         return sendError(res, 404, "Content not found.");
       }
 
-      return res.status(200).json({
+        return res.status(200).json({
         message: "Content deleted successfully.",
         id: rows[0].id
       });
