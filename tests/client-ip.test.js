@@ -57,7 +57,7 @@ test("fails closed for missing, chained, malformed, or oversized headers", () =>
     null
   );
   assert.equal(
-    getClientKey({ headers: { "x-forwarded-for": "203.0.113.1\\n" } }),
+    getClientKey({ headers: { "x-forwarded-for": "203.0.113.1\r\n" } }),
     null
   );
   assert.equal(
