@@ -12,6 +12,10 @@ const {
 const { getClientKey } = require("../_lib/client-ip");
 const { consume, reset } = require("../_lib/rate-limit");
 const { verifyAndConsumeTotp } = require("../_lib/totp");
+const {
+  recordAdminLoginFailure,
+  recordAdminLoginSuccess
+} = require("../_lib/security-alerts");
 
 const scrypt = promisify(crypto.scrypt);
 
@@ -293,6 +297,7 @@ module.exports = async function handler(req, res) {
     }
 
     if (!result.allowed) {
+      await recordAdminLoginFailure(clientKey, "rate_limited");
       res.setHeader(
         "Retry-After",
         String(result.retryAfter)
@@ -330,6 +335,7 @@ module.exports = async function handler(req, res) {
   }
 
   if (!validPassword) {
+    await recordAdminLoginFailure(clientKey, "invalid_password");
     return send(res, 401, {
       error: "Invalid password or authentication code."
     });
@@ -352,6 +358,7 @@ module.exports = async function handler(req, res) {
   }
 
   if (!validTotp) {
+    await recordAdminLoginFailure(clientKey, "invalid_totp");
     return send(res, 401, {
       error: "Invalid password or authentication code."
     });
@@ -369,6 +376,7 @@ module.exports = async function handler(req, res) {
     const token = createSession();
 
     setSessionCookie(res, token);
+    await recordAdminLoginSuccess(clientKey);
 
     return send(res, 200, {
       success: true
