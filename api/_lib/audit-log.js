@@ -22,7 +22,8 @@ const ALLOWED_ACTIONS = new Set([
   "skill.deleted",
   "social.created",
   "social.updated",
-  "social.deleted"
+  "social.deleted",
+  "profile.updated"
 ]);
 
 const ALLOWED_ENTITIES = new Set([
@@ -32,7 +33,8 @@ const ALLOWED_ENTITIES = new Set([
   "site_seo",
   "site_pages",
   "site_skills",
-  "site_social_links"
+  "site_social_links",
+  "site_profile"
 ]);
 
 const DEFAULT_LIMIT = 30;
