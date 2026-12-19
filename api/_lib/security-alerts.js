@@ -6,7 +6,22 @@ const { consume, claimOnce } = require("./rate-limit");
 const WINDOW_SECONDS = 15 * 60;
 const ALERT_THRESHOLD = 3;
 const ALERT_COOLDOWN_SECONDS = 15 * 60;
-const TELEGRAM_TIMEOUT_MS = 4000;
+const TELEGRAM_TIMEOUT_MS = 2500;
+
+function getFingerprint(clientKey) {
+  if (
+    typeof clientKey !== "string" ||
+    !/^ip:[a-f0-9:.]+(?:\/64)?$/i.test(clientKey)
+  ) {
+    return null;
+  }
+
+  return crypto
+    .createHash("sha256")
+    .update(clientKey, "utf8")
+    .digest("hex")
+    .slice(0, 16);
+}
 
 function getTelegramConfig() {
   const token = process.env.TELEGRAM_BOT_TOKEN;
@@ -33,6 +48,50 @@ function getTelegramConfig() {
   return { token, chatIds };
 }
 
+async function deliverTelegram(config, message) {
+  const results = await Promise.allSettled(
+    config.chatIds.map(async (chatId) => {
+      const controller = new AbortController();
+      const timer = setTimeout(
+        () => controller.abort(),
+        TELEGRAM_TIMEOUT_MS
+      );
+
+      try {
+        const response = await fetch(
+          `https://api.telegram.org/bot${config.token}/sendMessage`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              chat_id: chatId,
+              text: message,
+              disable_web_page_preview: true
+            }),
+            signal: controller.signal
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error("TELEGRAM_DELIVERY_FAILED");
+        }
+
+        const data = await response.json();
+
+        if (!data || data.ok !== true) {
+          throw new Error("TELEGRAM_DELIVERY_FAILED");
+        }
+      } finally {
+        clearTimeout(timer);
+      }
+    })
+  );
+
+  if (results.some((result) => result.status === "rejected")) {
+    console.error("[security-alert] One or more Telegram deliveries failed.");
+  }
+}
+
 async function recordAdminLoginFailure(clientKey, reason) {
   const allowedReasons = new Set([
     "invalid_password",
@@ -40,28 +99,18 @@ async function recordAdminLoginFailure(clientKey, reason) {
     "rate_limited"
   ]);
 
-  if (
-    typeof clientKey !== "string" ||
-    !/^ip:[a-f0-9:.]+(?:\/64)?$/i.test(clientKey) ||
-    !allowedReasons.has(reason)
-  ) {
-    return;
-  }
+  const fingerprint = getFingerprint(clientKey);
 
-  const fingerprint = crypto
-    .createHash("sha256")
-    .update(clientKey, "utf8")
-    .digest("hex")
-    .slice(0, 16);
+  if (!fingerprint || !allowedReasons.has(reason)) return;
 
-  const event = {
+  const timestamp = new Date().toISOString();
+
+  console.warn("[security-event]", JSON.stringify({
     type: "admin_login_failure",
     reason,
     client_fingerprint: fingerprint,
-    timestamp: new Date().toISOString()
-  };
-
-  console.warn("[security-event]", JSON.stringify(event));
+    timestamp
+  }));
 
   try {
     const result = await consume(
@@ -92,48 +141,47 @@ async function recordAdminLoginFailure(clientKey, reason) {
       `Reason: ${reason}`,
       `Attempts in 15 minutes: ${result.count}`,
       `Client fingerprint: ${fingerprint}`,
-      `Time (UTC): ${event.timestamp}`,
-      "This indicates suspicious activity, not proof of a successful compromise."
+      `Time (UTC): ${timestamp}`,
+      "Suspicious activity detected; this is not proof of a successful compromise."
     ].join("\n");
 
-    const deliveries = await Promise.allSettled(
-      config.chatIds.map(async (chatId) => {
-        const controller = new AbortController();
-        const timer = setTimeout(
-          () => controller.abort(),
-          TELEGRAM_TIMEOUT_MS
-        );
-
-        try {
-          const response = await fetch(
-            `https://api.telegram.org/bot${config.token}/sendMessage`,
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                chat_id: chatId,
-                text: message,
-                disable_web_page_preview: true
-              }),
-              signal: controller.signal
-            }
-          );
-
-          if (!response.ok) throw new Error("TELEGRAM_DELIVERY_FAILED");
-          const data = await response.json();
-          if (!data || data.ok !== true) throw new Error("TELEGRAM_DELIVERY_FAILED");
-        } finally {
-          clearTimeout(timer);
-        }
-      })
-    );
-
-    if (deliveries.some((delivery) => delivery.status === "rejected")) {
-      console.error("[security-alert] One or more Telegram deliveries failed.");
-    }
+    await deliverTelegram(config, message);
   } catch {
     console.error("[security-alert] Failed to record or deliver login alert.");
   }
 }
 
-module.exports = { recordAdminLoginFailure };
+async function recordAdminLoginSuccess(clientKey) {
+  const fingerprint = getFingerprint(clientKey);
+
+  if (!fingerprint) return;
+
+  const timestamp = new Date().toISOString();
+
+  console.info("[security-event]", JSON.stringify({
+    type: "admin_login_success",
+    client_fingerprint: fingerprint,
+    timestamp
+  }));
+
+  try {
+    const config = getTelegramConfig();
+
+    if (!config) return;
+
+    await deliverTelegram(config, [
+      "M.A.S.H CYVEX — ADMIN LOGIN",
+      "Event: Successful admin login",
+      `Client fingerprint: ${fingerprint}`,
+      `Time (UTC): ${timestamp}`,
+      "If you did not perform this login, revoke the admin session and rotate the admin credentials."
+    ].join("\n"));
+  } catch {
+    console.error("[security-alert] Failed to deliver admin login notification.");
+  }
+}
+
+module.exports = {
+  recordAdminLoginFailure,
+  recordAdminLoginSuccess
+};
