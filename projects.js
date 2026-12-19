@@ -522,6 +522,8 @@
       });
   }
 
+  window.refreshAdminProjects = loadProjects;
+
   buildInterface();
   loadProjects();
 })();
