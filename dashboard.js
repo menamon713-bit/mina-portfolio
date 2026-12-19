@@ -1288,10 +1288,16 @@
   async function refreshDashboard() {
     if (state.redirectingToLogin) return;
 
-    await Promise.all([
+    const refreshTasks = [
       loadMessages(),
       loadSkills()
-    ]);
+    ];
+
+    if (typeof window.refreshAdminProjects === "function") {
+      refreshTasks.push(window.refreshAdminProjects());
+    }
+
+    await Promise.allSettled(refreshTasks);
   }
 
   // ==========================================

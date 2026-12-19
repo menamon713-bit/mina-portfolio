@@ -1714,7 +1714,7 @@ body.modal-open {
   background: var(--primary-soft);
   border-color: var(--primary);
   transform: translateY(-5px);
-  box-shadow: 0 8px 22px rgba(255, 48, 75, .13);
+  box-shadow: 0 8px 22px rgba(45, 130, 255, .18);
 }
 
 .contact-social-link:active {
