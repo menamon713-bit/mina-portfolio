@@ -11,6 +11,7 @@
   const MAX_LENGTHS = {
     name: 100,
     email: 254,
+    phone: 32,
     subject: 200,
     message: 5000
   };
@@ -23,6 +24,8 @@
       nameLong: "الاسم طويل جدًا.",
       emailRequired: "اكتب بريدك الإلكتروني.",
       emailInvalid: "البريد الإلكتروني غير صحيح.",
+      phoneRequired: "اكتب رقم هاتفك.",
+      phoneInvalid: "اكتب رقم هاتف صحيحًا مع مفتاح الدولة عند الحاجة.",
       subjectLong: "عنوان الرسالة طويل جدًا.",
       messageShort: "الرسالة يجب ألا تقل عن 10 أحرف.",
       messageLong: "الرسالة طويلة جدًا.",
@@ -42,6 +45,8 @@
       nameLong: "Your name is too long.",
       emailRequired: "Please enter your email address.",
       emailInvalid: "Please enter a valid email address.",
+      phoneRequired: "Please enter your phone number.",
+      phoneInvalid: "Please enter a valid phone number, including the country code when needed.",
       subjectLong: "The subject is too long.",
       messageShort: "Your message must contain at least 10 characters.",
       messageLong: "Your message is too long.",
@@ -108,6 +113,17 @@
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)
     ) {
       return t("emailInvalid");
+    }
+
+    if (!data.phone) return t("phoneRequired");
+
+    const normalizedPhone = data.phone
+      .replace(/[٠-٩۰-۹]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹".indexOf(digit) % 10))
+      .replace(/[\s().-]/g, "");
+
+    if (normalizedPhone.length > MAX_LENGTHS.phone ||
+        !(/^\+?[1-9]\d{7,14}$/.test(normalizedPhone) || /^01[0125]\d{8}$/.test(normalizedPhone))) {
+      return t("phoneInvalid");
     }
 
     if (data.subject.length > MAX_LENGTHS.subject) {
@@ -197,6 +213,7 @@ return result;
     const data = {
       name: getField("name"),
       email: getField("email"),
+      phone: getField("phone"),
       subject: getField("subject"),
       message: getField("message"),
       website: getField("website")
