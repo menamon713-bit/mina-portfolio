@@ -39,7 +39,7 @@
   <script src="script.js?v=17" defer></script>
   <script src="public-data.js?v=9" defer></script>
   <script src="public-pages.js?v=2" defer></script>
-  <script src="contact.js?v=6" defer></script>
+  <script src="contact.js?v=7" defer></script>
 
   <script type="application/ld+json">
   {
@@ -433,6 +433,11 @@
         <div class="form-group">
           <label for="contactEmail">البريد الإلكتروني</label>
           <input type="email" id="contactEmail" name="email" maxlength="254" autocomplete="email" required>
+        </div>
+
+        <div class="form-group">
+          <label for="contactPhone">رقم الهاتف</label>
+          <input type="tel" id="contactPhone" name="phone" maxlength="32" autocomplete="tel" inputmode="tel" required>
         </div>
 
         <div class="form-group">
