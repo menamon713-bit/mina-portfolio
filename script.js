@@ -348,12 +348,16 @@
   }
 
   function safeImageUrl(value) {
-    if (typeof value !== "string" || !value.trim()) {
+    if (
+      typeof value !== "string" ||
+      !value.trim() ||
+      value.length > 2000
+    ) {
       return "";
     }
 
     try {
-      const url = new URL(value, window.location.origin);
+      const url = new URL(value.trim(), window.location.origin);
 
       if (
         url.protocol !== "https:" &&
@@ -362,7 +366,10 @@
         return "";
       }
 
-      if (url.origin !== window.location.origin) {
+      if (
+        url.protocol === "http:" &&
+        url.origin !== window.location.origin
+      ) {
         return "";
       }
 
