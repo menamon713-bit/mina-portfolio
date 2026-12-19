@@ -8,7 +8,7 @@ const {
 } = require("../_lib/admin-auth");
 
 const { adminQuery } = require("../_lib/admin-db");
-const { guardAdminWrite, writeAuditLog } = require("../_lib/audit-log");
+const { guardAdminWrite } = require("../_lib/audit-log");
 
 const FIELDS = [
   "slug",
@@ -200,13 +200,6 @@ module.exports = async function handler(req, res) {
         RETURNING *
       `);
 
-      await writeAuditLog(sql, {
-        action: "page.created",
-        entityType: "site_pages",
-        entityId: rows[0].id,
-        description: "Created page."
-      });
-
       return res.status(201).json({
         message: "Page created successfully.",
         page: rows[0]
@@ -247,13 +240,6 @@ module.exports = async function handler(req, res) {
         return sendError(res, 404, "Page not found.");
       }
 
-      await writeAuditLog(sql, {
-        action: "page.updated",
-        entityType: "site_pages",
-        entityId: rows[0].id,
-        description: "Updated page."
-      });
-
       return res.status(200).json({
         message: "Page updated successfully.",
         page: rows[0]
@@ -278,13 +264,6 @@ module.exports = async function handler(req, res) {
       if (!rows.length) {
         return sendError(res, 404, "Page not found.");
       }
-
-      await writeAuditLog(sql, {
-        action: "page.deleted",
-        entityType: "site_pages",
-        entityId: rows[0].id,
-        description: "Deleted page."
-      });
 
       return res.status(200).json({
         message: "Page deleted successfully.",
