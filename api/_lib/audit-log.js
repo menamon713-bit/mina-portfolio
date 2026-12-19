@@ -8,12 +8,31 @@ const ALLOWED_ACTIONS = new Set([
   "settings.updated",
   "project.created",
   "project.updated",
-  "project.deleted"
+  "project.deleted",
+  "content.created",
+  "content.updated",
+  "content.deleted",
+  "seo.saved",
+  "seo.deleted",
+  "page.created",
+  "page.updated",
+  "page.deleted",
+  "skill.created",
+  "skill.updated",
+  "skill.deleted",
+  "social.created",
+  "social.updated",
+  "social.deleted"
 ]);
 
 const ALLOWED_ENTITIES = new Set([
   "site_settings",
-  "site_projects"
+  "site_projects",
+  "site_content",
+  "site_seo",
+  "site_pages",
+  "site_skills",
+  "site_social_links"
 ]);
 
 const DEFAULT_LIMIT = 30;
