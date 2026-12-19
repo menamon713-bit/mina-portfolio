@@ -18,6 +18,7 @@ const MAX_BODY_BYTES = 12 * 1024;
 const MAX_LENGTHS = Object.freeze({
   name: 100,
   email: 254,
+  phone: 32,
   subject: 200,
   message: 5000
 });
@@ -25,6 +26,7 @@ const MAX_LENGTHS = Object.freeze({
 const ALLOWED_FIELDS = new Set([
   "name",
   "email",
+  "phone",
   "subject",
   "message",
   "website"
@@ -127,6 +129,7 @@ function validateBody(body) {
   for (const field of [
     "name",
     "email",
+    "phone",
     "subject",
     "message"
   ]) {
@@ -140,16 +143,18 @@ function validateBody(body) {
 
   const name = (body.name || "").trim();
   const email = (body.email || "").trim();
+  const phone = (body.phone || "").trim();
   const subject = (body.subject || "").trim();
   const message = (body.message || "").trim();
 
-  if (!name || !email || !message) {
-    return "Name, email and message are required.";
+  if (!name || !email || !phone || !message) {
+    return "Name, email, phone and message are required.";
   }
 
   if (
     name.length > MAX_LENGTHS.name ||
     email.length > MAX_LENGTHS.email ||
+    phone.length > MAX_LENGTHS.phone ||
     subject.length > MAX_LENGTHS.subject
   ) {
     return "A field is too long.";
@@ -165,6 +170,7 @@ function validateBody(body) {
   if (
     SINGLE_LINE_BAD.test(name) ||
     SINGLE_LINE_BAD.test(email) ||
+    SINGLE_LINE_BAD.test(phone) ||
     SINGLE_LINE_BAD.test(subject) ||
     MESSAGE_BAD.test(message)
   ) {
@@ -173,6 +179,15 @@ function validateBody(body) {
 
   if (!EMAIL_PATTERN.test(email)) {
     return "Invalid email address.";
+  }
+
+  const normalizedPhone = phone
+    .replace(/[٠-٩۰-۹]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹".indexOf(digit) % 10))
+    .replace(/[\\s().-]/g, "");
+
+  if (!(/^\\+?[1-9]\\d{7,14}$/.test(normalizedPhone) ||
+      /^01[0125]\\d{8}$/.test(normalizedPhone))) {
+    return "Invalid phone number.";
   }
 
   return null;
@@ -301,6 +316,7 @@ module.exports = async function handler(req, res) {
 
   const name = body.name.trim();
   const email = body.email.trim();
+  const phone = body.phone.trim();
   const subject = (body.subject || "").trim();
   const message = body.message.trim().replace(/\r\n?/g, "\n");
 
@@ -309,9 +325,9 @@ module.exports = async function handler(req, res) {
 
     await sql`
       INSERT INTO public.contact_messages
-        (name, email, subject, message)
+        (name, email, phone, subject, message)
       VALUES
-        (${name}, ${email}, ${subject || null}, ${message})
+        (${name}, ${email}, ${phone}, ${subject || null}, ${message})
     `;
 
     return send(res, 201, {
