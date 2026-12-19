@@ -183,10 +183,10 @@ function validateBody(body) {
 
   const normalizedPhone = phone
     .replace(/[٠-٩۰-۹]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹".indexOf(digit) % 10))
-    .replace(/[\\s().-]/g, "");
+    .replace(/[\s().-]/g, "");
 
-  if (!(/^\\+?[1-9]\\d{7,14}$/.test(normalizedPhone) ||
-      /^01[0125]\\d{8}$/.test(normalizedPhone))) {
+  if (!(/^\+?[1-9]\d{7,14}$/.test(normalizedPhone) ||
+      /^01[0125]\d{8}$/.test(normalizedPhone))) {
     return "Invalid phone number.";
   }
 
