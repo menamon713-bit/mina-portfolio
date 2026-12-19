@@ -8,7 +8,7 @@ const {
 } = require("../_lib/admin-auth");
 
 const { adminQuery } = require("../_lib/admin-db");
-const { guardAdminWrite } = require("../_lib/audit-log");
+const { guardAdminWrite, writeAuditLog } = require("../_lib/audit-log");
 
 const MAX_BODY_BYTES = 12 * 1024;
 
@@ -239,6 +239,13 @@ module.exports = async function handler(req, res) {
         RETURNING *
       `);
 
+      await writeAuditLog(sql, {
+        action: "socialLink.created",
+        entityType: "site_social_links",
+        entityId: rows[0].id,
+        description: "Created social link."
+      });
+
       return res.status(201).json({
         message: "Social link created successfully.",
         socialLink: rows[0]
@@ -280,6 +287,13 @@ module.exports = async function handler(req, res) {
         return sendError(res, 404, "Social link not found.");
       }
 
+      await writeAuditLog(sql, {
+        action: "socialLink.updated",
+        entityType: "site_social_links",
+        entityId: rows[0].id,
+        description: "Updated social link."
+      });
+
       return res.status(200).json({
         message: "Social link updated successfully.",
         socialLink: rows[0]
@@ -304,6 +318,13 @@ module.exports = async function handler(req, res) {
       if (!rows.length) {
         return sendError(res, 404, "Social link not found.");
       }
+
+      await writeAuditLog(sql, {
+        action: "socialLink.deleted",
+        entityType: "site_social_links",
+        entityId: rows[0].id,
+        description: "Deleted social link."
+      });
 
       return res.status(200).json({
         message: "Social link deleted successfully.",
