@@ -8,7 +8,7 @@ const {
 } = require("../_lib/admin-auth");
 
 const { adminQuery } = require("../_lib/admin-db");
-const { guardAdminWrite } = require("../_lib/audit-log");
+const { guardAdminWrite, writeAuditLog } = require("../_lib/audit-log");
 
 const MAX_BODY_BYTES = 70 * 1024;
 
@@ -449,6 +449,13 @@ async function handleSeo(sql, req, res) {
       RETURNING *
     `);
 
+    await writeAuditLog(sql, {
+      action: "seo.saved",
+      entityType: "site_seo",
+      entityId: rows[0].id,
+      description: "Saved SEO settings."
+    });
+
     return res.status(200).json({
       message: "SEO settings saved successfully.",
       item: rows[0]
@@ -475,6 +482,13 @@ async function handleSeo(sql, req, res) {
     if (!rows.length) {
       return sendError(res, 404, "SEO record not found.");
     }
+
+    await writeAuditLog(sql, {
+      action: "seo.deleted",
+      entityType: "site_seo",
+      entityId: rows[0].id,
+      description: "Deleted SEO record."
+    });
 
     return res.status(200).json({
       message: "SEO record deleted successfully.",
@@ -585,6 +599,13 @@ module.exports = async function handler(req, res) {
         RETURNING *
       `);
 
+      await writeAuditLog(sql, {
+        action: "content.created",
+        entityType: "site_content",
+        entityId: rows[0].id,
+        description: "Created content record."
+      });
+
       return res.status(201).json({
         message: "Content created successfully.",
         item: rows[0]
@@ -626,6 +647,13 @@ module.exports = async function handler(req, res) {
         return sendError(res, 404, "Content not found.");
       }
 
+      await writeAuditLog(sql, {
+        action: "content.updated",
+        entityType: "site_content",
+        entityId: rows[0].id,
+        description: "Updated content record."
+      });
+
       return res.status(200).json({
         message: "Content updated successfully.",
         item: rows[0]
@@ -652,6 +680,13 @@ module.exports = async function handler(req, res) {
       if (!rows.length) {
         return sendError(res, 404, "Content not found.");
       }
+
+      await writeAuditLog(sql, {
+        action: "content.deleted",
+        entityType: "site_content",
+        entityId: rows[0].id,
+        description: "Deleted content record."
+      });
 
       return res.status(200).json({
         message: "Content deleted successfully.",
