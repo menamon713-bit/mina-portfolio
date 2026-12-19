@@ -383,21 +383,53 @@
     }
   }
 
+  function getProjectFallbackImage(project) {
+    const liveUrl = safeHttpUrl(project.live_url);
+
+    if (!liveUrl) return "";
+
+    try {
+      const hostname = new URL(liveUrl).hostname.toLowerCase();
+
+      if (hostname === "velora-estates-blush.vercel.app") {
+        return "/velora-estates-preview.png";
+      }
+    } catch {
+      return "";
+    }
+
+    return "";
+  }
+
   function makeProjectVisual(project) {
     const imageUrl = safeImageUrl(project.image_url);
+    const fallbackImageUrl = getProjectFallbackImage(project);
+    const displayImageUrl = imageUrl || fallbackImageUrl;
 
-    if (imageUrl) {
+    if (displayImageUrl) {
       const wrapper = makeElement("div", "project-image");
       const image = document.createElement("img");
 
-      image.src = imageUrl;
+      image.src = displayImageUrl;
       image.alt = currentProjectText(
         project,
         "title_ar",
         "title_en"
       );
       image.loading = "lazy";
-      image.onerror = () => wrapper.remove();
+      image.decoding = "async";
+
+      image.onerror = () => {
+        if (
+          fallbackImageUrl &&
+          image.src !== new URL(fallbackImageUrl, window.location.origin).href
+        ) {
+          image.src = fallbackImageUrl;
+          return;
+        }
+
+        wrapper.remove();
+      };
 
       wrapper.appendChild(image);
 
