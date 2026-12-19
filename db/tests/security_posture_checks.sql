@@ -40,6 +40,7 @@ SELECT
         'audit_site_pages_mutation',
         'audit_site_skills_mutation',
         'audit_site_social_links_mutation',
-        'audit_site_seo_mutation'
+        'audit_site_seo_mutation',
+        'audit_site_profile_mutation'
       )
   ) AS tables_with_atomic_audit_triggers;
