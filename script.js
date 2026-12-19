@@ -128,6 +128,7 @@
       contactHeadline: "هل لديك فكرة أو مشروع؟",
       contactText:
         "يمكنك إرسال رسالة مباشرة من خلال النموذج.",
+      contactSocialTitle: "تواصل عبر المنصات",
 
       formSubmit: "إرسال الرسالة",
       formSending: "جارٍ إرسال الرسالة...",
@@ -253,6 +254,7 @@
       contactHeadline: "Have an Idea or a Project?",
       contactText:
         "You can send a message directly through the form.",
+      contactSocialTitle: "Connect on Social Media",
 
       formSubmit: "Send Message",
       formSending: "Sending message...",
