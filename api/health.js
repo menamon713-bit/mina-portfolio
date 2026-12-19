@@ -266,7 +266,7 @@ module.exports = async function handler(req, res) {
       // briefly during revalidation, avoiding a database round-trip per visit.
       res.setHeader(
         "Cache-Control",
-        "public, max-age=30, s-maxage=60, stale-while-revalidate=300"
+        "public, max-age=0, s-maxage=5, stale-while-revalidate=10"
       );
 
       return res.status(200).json({
