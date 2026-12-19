@@ -5,7 +5,7 @@ Scope: GitHub branch `security-audit`, Neon audit branch `br-sparkling-cherry-b9
 ## Verified
 
 - Neon production snapshot `pre-security-hardening-2026-12-19` exists (snapshot `snap-blue-voice-b9ceup01`).
-- Snapshot restore test succeeded into isolated branch `br-frosty-shape-b9dmhzsx` with `finalize=false`. The restored branch accepted SQL connections; its public/private table inventory exactly matched production (13 tables).
+- Snapshot restore test succeeded into isolated branch `br-frosty-shape-b9dmhzsx` with `finalize=false`. The restored branch accepted SQL connections; its public/private table inventory exactly matched production (13 tables). A follow-up read-only check confirmed all 13 restored tables still have RLS and FORCE RLS enabled. Running a query as `mash_app_runtime` on the restored branch returned six visible projects, zero visible contact messages, and zero visible audit rows. The role has a table-level SELECT grant on contact messages, but RLS hides all rows. The restored snapshot predates the later nonce-table migration, so absence of `private.admin_token_nonces` on that restore branch is expected. This validates database-level restore and runtime visibility, not full application/API behavior.
 - On the Neon security-audit branch, all 14 application tables in `public`/`private` have both RLS and FORCE RLS enabled. The private nonce table has no RLS policies and is not accessible to the runtime role by the previously executed privilege checks.
 - Runtime role is not a superuser, does not have BYPASSRLS/CREATEDB/CREATEROLE, and prior runtime tests confirmed it sees no contact messages or audit-log rows and cannot read admin secrets or TRUNCATE project rows. A read-only privilege check confirms it has a table-level SELECT grant on `contact_messages`; row visibility is restricted by RLS, so this is not equivalent to unrestricted data access.
 - Admin HMAC token replay prevention migration exists on this branch and the prior transaction-scoped replay tests passed.
@@ -21,10 +21,10 @@ Scope: GitHub branch `security-audit`, Neon audit branch `br-sparkling-cherry-b9
 3. `x-forwarded-for` is the sole client-IP source and comma-separated proxy chains are rejected. Its trust boundary must be verified against Vercel's actual request-header behavior before claiming IP spoofing resistance.
 4. Public Neon connectivity remains enabled. It was not restricted because the deployed Vercel egress IP allowlist is not established; changing it could break production connectivity.
 5. Live HTTP checks of `/api/health` and `/api/admin/session` could not be completed: the endpoint was inaccessible from the available network probes.
-6. A complete browser-based XSS test, dependency vulnerability scan, full API integration test suite, and restore drill against application behavior remain outstanding.
+6. A complete browser-based XSS test and end-to-end authenticated API integration suite remain outstanding. Added Node built-in regression tests for client-IP parsing, signed admin-session tamper detection and same-origin checks, and rate-limit atomic/fail-closed behavior. Added `.github/workflows/security-tests.yml` to run these tests and `npm audit` on `security-audit` pushes and pull requests. No GitHub Actions run result was available at the time of this report update, so these tests are added but not yet recorded as passing. The dependency audit is therefore pending.
 7. The Neon production branch is not marked protected; the current account/plan rejected the protection change.
 
-8. The atomic audit trigger migration is applied only to the isolated Neon security-audit branch and committed as `db/migrations/20261219_atomic_admin_audit_triggers.sql`. The latest Vercel preview build for commit `b651b055ad9bcc70ec3dc8e968d136982298fff6` reached READY; this is a build result, not a full authenticated API integration test.\n\n## Deployment boundary
+8. The atomic audit trigger migration is applied only to the isolated Neon security-audit branch and committed as `db/migrations/20261219_atomic_admin_audit_triggers.sql`. The latest Vercel preview deployment currently reported for `security-audit` is READY at `https://mina-portfolio-nb3v555gr-menamon713-2745.vercel.app`, but its deployed commit is `c589fa3826dccf497a6e471e38a283730397ba06`, which predates the newly added regression tests. This is a build result, not a full authenticated API integration test.\n\n## Deployment boundary
 
 The latest production deployment remains on GitHub `main`; the security branch has not been merged or deployed. No production database schema, Vercel environment value, or production deployment was changed during this audit.
 
@@ -33,3 +33,10 @@ The latest production deployment remains on GitHub `main`; the security branch h
 This report records verified controls and unresolved items; it is not a penetration-test certification and does not establish a numeric security score or guarantee absence of vulnerabilities.
 
 - Added `db/tests/security_posture_checks.sql` and executed its equivalent read-only query on the isolated audit branch: 14 public/private base tables counted (including the nonce table), all had RLS+FORCE RLS; no table grants to PUBLIC/anon/authenticated; runtime role cannot create in either schema, truncate projects, or access private admin/nonce tables. The query confirms the runtime SELECT grant on `contact_messages`, which must be interpreted together with its RLS policy.
+
+## New regression test coverage
+
+- `tests/client-ip.test.js`: IPv4/IPv6 normalization, IPv4-mapped IPv6, trusted Vercel header selection, and malformed/chained header rejection.
+- `tests/admin-auth.test.js`: signed MFA session verification, tamper rejection, and exact HTTPS same-origin enforcement.
+- `tests/rate-limit.test.js`: atomic consume behavior, one-time claim response, fail-closed service outage, and input validation.
+- `.github/workflows/security-tests.yml`: Node 22 test execution plus production dependency audit. Execution status remains unverified because no matching Actions run was returned.
