@@ -388,9 +388,17 @@
       const parsed = new URL(rawUrl);
 
       if (parsed.protocol !== "https:") return "";
-      if (!hosts.includes(parsed.hostname)) return "";
+      if (!hosts.includes(parsed.hostname.toLowerCase())) return "";
       if (parsed.username || parsed.password) return "";
       if (parsed.port) return "";
+
+      if (platform === "tiktok") {
+        if (!/^\/@[A-Za-z0-9._]+\/?$/.test(parsed.pathname)) return "";
+        parsed.hostname = "www.tiktok.com";
+        parsed.pathname = parsed.pathname.replace(/\/$/, "");
+        parsed.search = "";
+        parsed.hash = "";
+      }
 
       return parsed.href;
     } catch {
