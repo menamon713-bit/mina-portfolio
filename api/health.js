@@ -4,6 +4,7 @@ const { neon } = require("@neondatabase/serverless");
 const { adminQuery } = require("./_lib/admin-db");
 const { getClientKey } = require("./_lib/client-ip");
 const { consume } = require("./_lib/rate-limit");
+const telegramWebhook = require("./_lib/telegram-monitor");
 
 const ALLOWED_WHATSAPP_APPS = Object.freeze({
   business: "com.whatsapp.w4b",
@@ -205,6 +206,10 @@ function handleWhatsApp(req, res) {
 }
 
 module.exports = async function handler(req, res) {
+  if (req.query?.telegram === "webhook") {
+    return telegramWebhook(req, res);
+  }
+
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
 
