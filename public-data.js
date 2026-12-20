@@ -116,14 +116,31 @@
 
     if (!rawUrl || rawUrl.length > 2000) return "";
 
-    try {
-      const url = new URL(rawUrl, window.location.origin);
-      const isSameOrigin = url.origin === window.location.origin;
-      const isAllowedProtocol =
-        (isSameOrigin && ["https:", "http:"].includes(url.protocol)) ||
-        (!isSameOrigin && url.protocol === "https:");
+    if (
+      rawUrl.startsWith("/") &&
+      !rawUrl.startsWith("//") &&
+      !rawUrl.includes("\\") &&
+      !/[\u0000-\u0020]/.test(rawUrl)
+    ) {
+      try {
+        const localUrl = new URL(rawUrl, window.location.origin);
+        return localUrl.origin === window.location.origin
+          ? localUrl.href
+          : "";
+      } catch {
+        return "";
+      }
+    }
 
-      if (!isAllowedProtocol || url.username || url.password) {
+    try {
+      const url = new URL(rawUrl);
+
+      if (
+        url.protocol !== "https:" ||
+        !url.hostname ||
+        url.username ||
+        url.password
+      ) {
         return "";
       }
 
