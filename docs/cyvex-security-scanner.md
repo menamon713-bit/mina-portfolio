@@ -9,7 +9,7 @@ The `CYVEX Security Scanner` workflow runs on pushes and pull requests targeting
 - **Semgrep**: JavaScript/Node.js static-analysis rules.
 - **Gitleaks**: secret-pattern detection across repository history.
 
-The workflow stores the full previous finding fingerprint set in a GitHub Actions cache. Telegram delivery is capped per run to avoid flooding; the report state itself is not truncated. OSV-Scanner is pinned to v2.8.0 and checks the dependency lockfile generated for the npm audit run. It sends Telegram notifications for newly detected findings and findings no longer detected. Finding messages include scanner, severity, title, file/package and line where available, evidence with secret values withheld, remediation guidance, commit, and run link.
+The workflow stores the full previous finding fingerprint set in a GitHub Actions cache. Telegram delivery is capped per run to avoid flooding; the report state itself is not truncated. OSV-Scanner is pinned to v2.8.0 and checks the dependency lockfile generated for the npm audit run. The repository currently has no committed `package-lock.json`, so this generated lockfile reflects the dependency versions resolved during that CI run; it is not a verified inventory of the exact packages in an already deployed Vercel build. It sends Telegram notifications for newly detected findings and findings no longer detected. Finding messages include scanner, severity, title, file/package and line where available, evidence with secret values withheld, remediation guidance, commit, and run link.
 
 ## Required GitHub Actions secrets
 
