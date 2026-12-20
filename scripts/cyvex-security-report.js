@@ -57,9 +57,8 @@ function normalizeOSV(report) {
       for (const vuln of pkg.vulnerabilities || []) {
         const aliases = Array.isArray(vuln.aliases) ? vuln.aliases : [];
         const advisoryId = vuln.id || aliases[0] || "OSV advisory";
-        const scoreText = (vuln.severity || []).map((x) => String(x.score || "")).find((x) => /^CVSS:/.test(x));
-        const score = scoreText ? Number(scoreText.split("/")[0].replace(/^CVSS:/, "")) : NaN;
-        const severity = Number.isFinite(score) ? (score >= 9 ? "critical" : score >= 7 ? "high" : score >= 4 ? "medium" : "low") : "unknown";
+        const severityValue = String(vuln.database_specific?.severity || vuln.ecosystem_specific?.severity || "").toLowerCase();
+        const severity = ["critical", "high", "medium", "low"].includes(severityValue) ? severityValue : "unknown";
         out.push({
           id: id(["osv", advisoryId, meta.ecosystem || "", meta.name || "", meta.version || ""]),
           scanner: "OSV-Scanner",
@@ -103,6 +102,11 @@ function buildMessages(findings, previous, context, complete) {
     "Status: NO LONGER DETECTED (review before closing)",
     "Previous finding: " + clean(item.title), "Severity: " + String(item.severity || "unknown").toUpperCase(),
     "Location: " + clean(item.location), context.runUrl
+  ].join("\n"));
+  if (fresh.length > MAX_TELEGRAM_FINDINGS) messages.push([
+    "M.A.S.H CYVEX — ADDITIONAL FINDINGS",
+    "Additional new findings not individually messaged: " + (fresh.length - (MAX_TELEGRAM_FINDINGS - 1)),
+    "The full finding set is retained in the workflow artifact.", context.runUrl
   ].join("\n"));
   if (!complete) messages.push([
     "M.A.S.H CYVEX — SCANNER WARNING",
@@ -162,8 +166,9 @@ async function main() {
     return;
   }
   const additionalSummary = messages.find((message) => message.includes("ADDITIONAL FINDINGS"));
+  const scannerWarning = messages.find((message) => message.includes("SCANNER WARNING"));
   const deliver = messages.length > MAX_TELEGRAM_FINDINGS
-    ? [...messages.slice(0, MAX_TELEGRAM_FINDINGS - 1), ...(additionalSummary ? [additionalSummary] : [])]
+    ? [...messages.slice(0, MAX_TELEGRAM_FINDINGS - 2), ...[additionalSummary, scannerWarning].filter(Boolean)]
     : messages;
   for (const message of deliver) await sendTelegram(message);
   console.log(JSON.stringify({ complete, findings: findings.length, notificationsSent: deliver.length, notificationsDeferred: Math.max(0, messages.length - deliver.length) }));
