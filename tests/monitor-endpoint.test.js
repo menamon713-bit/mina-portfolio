@@ -66,6 +66,10 @@ function loadHandler(state) {
       async runUptimeMonitor() {
         state.runs += 1;
         return state.monitorResult || { ok: true, recovered: false };
+      },
+      async sendMonitorTestNotifications() {
+        state.testRuns = (state.testRuns || 0) + 1;
+        return { ok: true, messagesSent: 2 };
       }
     },
     "@neondatabase/serverless": { neon() { throw new Error("unexpected DB use"); } }
@@ -122,6 +126,28 @@ test("monitor endpoint returns HTTP 503 when checks detect an unhealthy service"
     assert.equal(res.payload.success, false);
     assert.equal(res.payload.monitor.ok, false);
     assert.equal(state.runs, 1);
+  });
+});
+
+
+test("authenticated Telegram test sends diagnostic notifications without running health checks", async () => {
+  await withEnv({ MONITOR_CRON_SECRET: secret }, async () => {
+    const state = { runs: 0, testRuns: 0 };
+    const handler = loadHandler(state);
+    const req = {
+      method: "GET",
+      query: { resource: "monitor", test: "telegram" },
+      headers: { authorization: "Bearer " + secret }
+    };
+    const res = makeResponse();
+    await handler(req, res);
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.payload, {
+      success: true,
+      test: { ok: true, messagesSent: 2 }
+    });
+    assert.equal(state.runs, 0);
+    assert.equal(state.testRuns, 1);
   });
 });
 

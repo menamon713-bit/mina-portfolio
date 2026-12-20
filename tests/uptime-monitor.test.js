@@ -46,7 +46,10 @@ function loadMonitor(state) {
     return originalLoad.call(this, request, parent, isMain);
   };
   try {
-    return require(filename).runUptimeMonitor;
+    const exports = require(filename);
+    const run = exports.runUptimeMonitor;
+    run.sendMonitorTestNotifications = exports.sendMonitorTestNotifications;
+    return run;
   } finally {
     Module._load = originalLoad;
   }
@@ -214,6 +217,30 @@ test("invalid Telegram configuration does not leave a stuck incident claim", asy
     try {
       await assert.rejects(run(), /MONITOR_TELEGRAM_CONFIG_INVALID/);
       assert.equal(state.incident, false);
+    } finally { global.fetch = originalFetch; }
+  });
+});
+
+
+test("Telegram diagnostic sends labeled alert and recovery test messages without changing incident state", async () => {
+  await withEnv(env, async () => {
+    const state = { incident: true, databaseRow: healthyRow() };
+    const run = loadMonitor(state);
+    const originalFetch = global.fetch;
+    const messages = [];
+    global.fetch = async (url, options) => {
+      assert.match(String(url), /^https:\/\/api\.telegram\.org\/bot/);
+      messages.push(JSON.parse(options.body).text);
+      return okResponse(200, { ok: true });
+    };
+    try {
+      const result = await run.sendMonitorTestNotifications();
+      assert.equal(result.ok, true);
+      assert.equal(result.messagesSent, 2);
+      assert.match(messages[0], /TEST ALERT/);
+      assert.match(messages[1], /TEST RECOVERY/);
+      assert.equal(messages.length, 2);
+      assert.equal(state.incident, true);
     } finally { global.fetch = originalFetch; }
   });
 });

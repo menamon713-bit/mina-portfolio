@@ -7,7 +7,7 @@ const { getClientKey } = require("./_lib/client-ip");
 const { consume } = require("./_lib/rate-limit");
 const telegramWebhook = require("./_lib/telegram-monitor");
 const { buildSitemap } = require("./_lib/sitemap");
-const { runUptimeMonitor } = require("./_lib/uptime-monitor");
+const { runUptimeMonitor, sendMonitorTestNotifications } = require("./_lib/uptime-monitor");
 
 const ALLOWED_WHATSAPP_APPS = Object.freeze({
   business: "com.whatsapp.w4b",
@@ -238,6 +238,14 @@ async function handleUptimeMonitor(req, res) {
   }
 
   try {
+    if (req.query?.test === "telegram") {
+      const result = await sendMonitorTestNotifications();
+      return res.status(200).json({ success: true, test: result });
+    }
+    if (req.query?.test !== undefined) {
+      return sendError(res, 400, "Invalid monitor test mode.");
+    }
+
     const result = await runUptimeMonitor();
     const healthy = result?.ok === true;
     return res.status(healthy ? 200 : 503).json({

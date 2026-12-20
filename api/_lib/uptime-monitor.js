@@ -110,6 +110,32 @@ function formatFailure(site, db) {
   return reasons.join("; ");
 }
 
+async function sendMonitorTestNotifications() {
+  const timestamp = new Date().toISOString();
+
+  // This diagnostic sends clearly labeled test messages only. It does not
+  // inspect or mutate the production incident-deduplication key.
+  await sendTelegram([
+    "M.A.S.H CYVEX — MONITOR TEST",
+    "Type: TEST ALERT (not a real incident)",
+    "Purpose: Verify Telegram alert delivery.",
+    "No website or database outage was simulated.",
+    "Incident state was not changed.",
+    "Time (UTC): " + timestamp
+  ].join("\n"));
+
+  await sendTelegram([
+    "M.A.S.H CYVEX — MONITOR TEST",
+    "Type: TEST RECOVERY (not a real recovery)",
+    "Purpose: Verify Telegram recovery-message delivery.",
+    "No website or database recovery was simulated.",
+    "Incident state was not changed.",
+    "Time (UTC): " + timestamp
+  ].join("\n"));
+
+  return { ok: true, messagesSent: 2, timestamp };
+}
+
 async function runUptimeMonitor() {
   const [site, db] = await Promise.all([checkWebsite(), checkDatabase()]);
   const healthy = site.ok && db.ok;
@@ -174,4 +200,4 @@ async function runUptimeMonitor() {
   };
 }
 
-module.exports = { runUptimeMonitor };
+module.exports = { runUptimeMonitor, sendMonitorTestNotifications };
