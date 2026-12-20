@@ -50,7 +50,6 @@ jobs:
       - name: Audit production dependencies
         shell: bash
         run: |
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           npm ci --ignore-scripts --no-audit --no-fund
           npm audit --omit=dev --json > npm-audit.json || test -s npm-audit.json
 
