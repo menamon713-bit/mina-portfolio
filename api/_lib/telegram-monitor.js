@@ -154,12 +154,12 @@ function formatDatabaseLines(db) {
 function formatSecurityLines() {
   const status = getSecurityConfigStatus();
   return [
-    "Telegram token: " + (status.token ? "VALID" : "INVALID / MISSING"),
-    "Allowed chat IDs: " + (status.chatIds ? "VALID" : "INVALID / MISSING"),
-    "Webhook secret: " + (status.webhookSecret ? "VALID" : "INVALID / MISSING"),
+    "Telegram token: " + (status.token ? "FORMAT OK" : "INVALID FORMAT / MISSING"),
+    "Allowed chat IDs: " + (status.chatIds ? "FORMAT OK" : "INVALID FORMAT / MISSING"),
+    "Webhook secret: " + (status.webhookSecret ? "FORMAT OK" : "INVALID FORMAT / MISSING"),
     "Admin alerts: failed-login threshold alerts and successful-login notifications.",
     "No passwords, tokens, raw IP addresses, or session data are exposed.",
-    "Configuration checks do not constitute a full security audit."
+    "Format checks do not verify Telegram-side token acceptance or message delivery. This is not a full security audit."
   ];
 }
 
@@ -219,7 +219,7 @@ async function buildReply(command, config) {
       db.ok ? "Runtime role: " + (db.role === "mash_app_runtime" ? "PASS" : "WARNING") : db.reason,
       db.ok ? "Visible projects: " + db.visibleProjects : "",
       db.ok ? "Published pages: " + db.publishedPages : "",
-      "Telegram monitoring configuration: " + (securityOk ? "VALID" : "INVALID"),
+      "Telegram monitoring configuration: " + (securityOk ? "FORMAT OK" : "INVALID FORMAT"),
       "",
       "Use /health, /database, or /security for details."
     ].filter(Boolean).join("\n");
