@@ -41,3 +41,19 @@ Only private messages from IDs in `TELEGRAM_CHAT_IDS` are processed. Updates are
 This version checks the website health endpoint, database connectivity/runtime role, visible project and published-page counts, and the format of Telegram security settings. Format checks do not prove that a bot token is currently accepted by Telegram or that a message can be delivered. It does not yet retrieve Vercel deployment history, GitHub activity, or detailed audit events. It is a read-only status bot, not a complete project observability platform.
 
 A successful HTTP response or health check does not prove that the application is free of vulnerabilities.
+
+
+## Automated Production uptime monitoring
+
+A scheduled GitHub Actions workflow calls the authenticated monitor endpoint every five minutes (GitHub scheduling is best-effort and may be delayed).
+
+Configure the same random secret in both locations; never commit or paste its value into chat:
+
+1. Vercel Project Settings → Environment Variables: add `MONITOR_CRON_SECRET` for **Production** only. Use 32–256 characters from letters, digits, underscores, and hyphens. Redeploy Production after saving it.
+2. GitHub repository Settings → Secrets and variables → Actions → New repository secret: name it `MONITOR_CRON_SECRET` and enter the exact same value.
+
+The workflow is `.github/workflows/production-uptime-monitor.yml`. It calls `/api/health?resource=monitor` using an Authorization bearer header. The endpoint rejects unauthenticated requests and does not expose the secret.
+
+The monitor checks the public homepage and runs a read-only database query using the deployed `DATABASE_URL`. It verifies that the database role is `mash_app_runtime`, then sends a Telegram critical alert on the first failed check and a recovery notification after health is restored. Incident deduplication uses the existing Redis-compatible rate-limit store. No new Serverless Function is added; the existing `api/health.js` route is reused.
+
+This is availability monitoring, not full WAF event ingestion, attack attribution, vulnerability detection, or proof that no compromise occurred. GitHub's five-minute schedule is not a guaranteed real-time SLA. Existing admin login alerts remain a separate signal.

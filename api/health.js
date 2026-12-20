@@ -1,10 +1,13 @@
 "use strict";
 
+const crypto = require("crypto");
+
 const { neon } = require("@neondatabase/serverless");
 const { getClientKey } = require("./_lib/client-ip");
 const { consume } = require("./_lib/rate-limit");
 const telegramWebhook = require("./_lib/telegram-monitor");
 const { buildSitemap } = require("./_lib/sitemap");
+const { runUptimeMonitor } = require("./_lib/uptime-monitor");
 
 const ALLOWED_WHATSAPP_APPS = Object.freeze({
   business: "com.whatsapp.w4b",
@@ -207,9 +210,52 @@ function handleWhatsApp(req, res) {
   return res.redirect(302, intentUrl);
 }
 
+async function handleUptimeMonitor(req, res) {
+  res.setHeader("Cache-Control", "no-store, max-age=0");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+
+  if (req.method !== "GET") {
+    res.setHeader("Allow", "GET");
+    return sendError(res, 405, "Method not allowed.");
+  }
+
+  const expected = process.env.MONITOR_CRON_SECRET;
+  const supplied = req.headers?.authorization;
+  if (typeof expected !== "string" ||
+      !/^[A-Za-z0-9_-]{32,256}$/.test(expected)) {
+    return sendError(res, 503, "Monitoring is not configured.");
+  }
+
+  const expectedHeader = "Bearer " + expected;
+  const suppliedBuffer = typeof supplied === "string"
+    ? Buffer.from(supplied, "utf8")
+    : Buffer.alloc(0);
+  const expectedBuffer = Buffer.from(expectedHeader, "utf8");
+
+  if (suppliedBuffer.length !== expectedBuffer.length ||
+      !crypto.timingSafeEqual(suppliedBuffer, expectedBuffer)) {
+    return sendError(res, 403, "Forbidden.");
+  }
+
+  try {
+    const result = await runUptimeMonitor();
+    return res.status(200).json({ success: true, monitor: result });
+  } catch (error) {
+    console.error("[health] Uptime monitor execution failed.", {
+      name: error?.name || "UnknownError",
+      code: error?.message || "MONITOR_FAILED"
+    });
+    return sendError(res, 503, "Monitoring execution failed.");
+  }
+}
+
 module.exports = async function handler(req, res) {
   if (req.query?.telegram === "webhook") {
     return telegramWebhook(req, res);
+  }
+
+  if (req.query?.resource === "monitor") {
+    return handleUptimeMonitor(req, res);
   }
 
   res.setHeader("Cache-Control", "no-store");

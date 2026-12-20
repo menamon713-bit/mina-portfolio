@@ -1,0 +1,35 @@
+name: Production uptime monitor
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-uptime-monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Run authenticated production health checks
+        env:
+          MONITOR_CRON_SECRET: ${{ secrets.MONITOR_CRON_SECRET }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${MONITOR_CRON_SECRET}" ]]; then
+            echo "::warning::MONITOR_CRON_SECRET is not configured; uptime checks are not active."
+            echo "### Monitoring setup required" >> "$GITHUB_STEP_SUMMARY"
+            echo "Add the MONITOR_CRON_SECRET repository secret and the matching Vercel Production environment variable to activate monitoring." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          curl --silent --show-error --fail-with-body --max-time 25 \
+            --retry 2 --retry-delay 3 \
+            -H "Authorization: Bearer ${MONITOR_CRON_SECRET}" \
+            "https://mina-portfolio-pied.vercel.app/api/health?resource=monitor"
