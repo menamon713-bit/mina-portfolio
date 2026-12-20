@@ -36,6 +36,9 @@ jobs:
         with:
           node-version: 22
 
+      - name: Test security report normalization and history
+        run: node --test tests/cyvex-security-report.test.js
+
       - name: Restore finding history
         uses: actions/cache@v4
         with:
