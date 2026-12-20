@@ -297,7 +297,7 @@ test("webhook releases the update claim and requests Telegram retry when reply d
   });
 });
 
-test("security command reports validity, not mere presence, of Telegram settings", async () => {
+test("webhook rejects malformed Telegram configuration without exposing values", async () => {
   await withEnv({
     TELEGRAM_BOT_TOKEN: "not-a-valid-token",
     TELEGRAM_CHAT_IDS: "not-a-chat-id",
@@ -305,22 +305,22 @@ test("security command reports validity, not mere presence, of Telegram settings
   }, async () => {
     const webhook = loadFresh("api/_lib/telegram-monitor.js", {
       "./rate-limit": {
-        async claimOnce() { return true; },
+        async claimOnce() { throw new Error("must not claim invalid config"); },
         async reset() {}
       },
       "@neondatabase/serverless": {
-        neon() { throw new Error("database must not be accessed for security"); }
+        neon() { throw new Error("database must not be accessed"); }
       }
     });
     const originalFetch = global.fetch;
-    let sentText = "";
-    global.fetch = async (_url, options) => {
-      sentText = JSON.parse(options.body).text;
+    let sent = false;
+    global.fetch = async () => {
+      sent = true;
       return response(200, { ok: true, result: {} });
     };
     const req = {
       method: "POST",
-      headers: { "x-telegram-bot-api-secret-token": telegramEnv.TELEGRAM_WEBHOOK_SECRET },
+      headers: { "x-telegram-bot-api-secret-token": "short" },
       body: {
         update_id: 13,
         message: { text: "/security", chat: { id: 8751045482 }, from: { id: 8751045482 } }
@@ -330,11 +330,9 @@ test("security command reports validity, not mere presence, of Telegram settings
 
     try {
       await webhook(req, res);
-      assert.equal(res.statusCode, 200);
-      assert.match(sentText, /Telegram token: INVALID \/ MISSING/);
-      assert.match(sentText, /Allowed chat IDs: INVALID \/ MISSING/);
-      assert.match(sentText, /Webhook secret: INVALID \/ MISSING/);
-      assert.doesNotMatch(sentText, /not-a-valid-token|not-a-chat-id|short/);
+      assert.equal(res.statusCode, 503);
+      assert.equal(sent, false);
+      assert.deepEqual(res.payload, { error: "Telegram monitor is not configured." });
     } finally {
       global.fetch = originalFetch;
     }
