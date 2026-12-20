@@ -181,6 +181,36 @@ test("Telegram delivery failures are contained and do not throw into login flow"
   });
 });
 
+test("failed-login alert releases its cooldown when Telegram delivery fails", async () => {
+  await withEnv(telegramEnv, async () => {
+    let resets = 0;
+    const alerts = loadFresh("api/_lib/security-alerts.js", {
+      "./rate-limit": {
+        async consume() { return { count: 3 }; },
+        async claimOnce() { return true; },
+        async reset(key) {
+          assert.match(key, /^mash:security:login-alert-cooldown:/);
+          resets += 1;
+        }
+      }
+    });
+    const originalFetch = global.fetch;
+    const originalError = console.error;
+    global.fetch = async () => response(502, { ok: false });
+    console.error = () => {};
+
+    try {
+      await assert.doesNotReject(
+        alerts.recordAdminLoginFailure(clientKey, "invalid_totp")
+      );
+      assert.equal(resets, 1);
+    } finally {
+      global.fetch = originalFetch;
+      console.error = originalError;
+    }
+  });
+});
+
 test("Telegram webhook rejects a wrong secret before processing the update", async () => {
   await withEnv(telegramEnv, async () => {
     let claims = 0;

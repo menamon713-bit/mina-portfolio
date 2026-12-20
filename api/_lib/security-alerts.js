@@ -1,7 +1,7 @@
 "use strict";
 
 const crypto = require("crypto");
-const { consume, claimOnce } = require("./rate-limit");
+const { consume, claimOnce, reset } = require("./rate-limit");
 
 const WINDOW_SECONDS = 15 * 60;
 const ALERT_THRESHOLD = 3;
@@ -89,6 +89,7 @@ async function deliverTelegram(config, message) {
 
   if (results.some((result) => result.status === "rejected")) {
     console.error("[security-alert] One or more Telegram deliveries failed.");
+    throw new Error("TELEGRAM_DELIVERY_FAILED");
   }
 }
 
@@ -128,8 +129,9 @@ async function recordAdminLoginFailure(clientKey, reason) {
       return;
     }
 
+    const cooldownKey = `mash:security:login-alert-cooldown:${fingerprint}`;
     const claimed = await claimOnce(
-      `mash:security:login-alert-cooldown:${fingerprint}`,
+      cooldownKey,
       ALERT_COOLDOWN_SECONDS
     );
 
@@ -145,7 +147,16 @@ async function recordAdminLoginFailure(clientKey, reason) {
       "Suspicious activity detected; this is not proof of a successful compromise."
     ].join("\n");
 
-    await deliverTelegram(config, message);
+    try {
+      await deliverTelegram(config, message);
+    } catch (error) {
+      try {
+        await reset(cooldownKey);
+      } catch {
+        console.error("[security-alert] Failed to release cooldown after delivery failure.");
+      }
+      throw error;
+    }
   } catch {
     console.error("[security-alert] Failed to record or deliver login alert.");
   }
