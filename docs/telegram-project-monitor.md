@@ -6,34 +6,34 @@ The Telegram webhook is a read-only monitoring interface. It does not perform de
 
 In Vercel, configure these variables for the **Production** environment:
 
-- `TELEGRAM_BOT_TOKEN`: token issued by BotFather.
-- `TELEGRAM_CHAT_IDS`: comma-separated numeric private chat/user IDs allowed to use the monitor.
-- `TELEGRAM_WEBHOOK_SECRET`: random value of 32–256 characters using only letters, digits, underscores, and hyphens.
-- `SITE_BASE_URL`: optional HTTPS origin; defaults to `https://mina-portfolio-pied.vercel.app`.
+- \`TELEGRAM_BOT_TOKEN\`: token issued by BotFather.
+- \`TELEGRAM_CHAT_IDS\`: comma-separated numeric private chat/user IDs allowed to use the monitor.
+- \`TELEGRAM_WEBHOOK_SECRET\`: random value of 32–256 characters using only letters, digits, underscores, and hyphens.
+- \`SITE_BASE_URL\`: optional HTTPS origin; defaults to \`https://mina-portfolio-pied.vercel.app\`.
 
-The monitor's database check uses the Production `DATABASE_URL`. It reports the connected PostgreSQL role and expects `mash_app_runtime`. It does not use owner credentials or the admin RLS token.
+The monitor's database check uses the Production \`DATABASE_URL\`. It reports the connected PostgreSQL role and expects \`mash_app_runtime\`. It does not use owner credentials or the admin RLS token.
 
 Do not place tokens, secrets, or database URLs in source control, chat messages, screenshots, or public URLs.
 
 ## Register the Production webhook
 
-After the Production deployment containing this route is ready, register the exact Production URL with Telegram using Bot API `setWebhook`:
+After the Production deployment containing this route is ready, register the exact Production URL with Telegram using Bot API \`setWebhook\`:
 
-`https://mina-portfolio-pied.vercel.app/api/telegram/webhook`
+\`https://mina-portfolio-pied.vercel.app/api/health?telegram=webhook\`
 
-Set Telegram's `secret_token` to the exact value of `TELEGRAM_WEBHOOK_SECRET`. Perform the registration from a private terminal session or trusted secret manager; never paste the token or secret into a public issue or chat.
+Set Telegram's \`secret_token\` to the exact value of \`TELEGRAM_WEBHOOK_SECRET\`. Perform the registration from a private terminal session or trusted secret manager; never paste the token or secret into a public issue or chat.
 
-Telegram sends the secret in the `X-Telegram-Bot-Api-Secret-Token` header. The endpoint rejects requests without a matching secret.
+Telegram sends the secret in the \`X-Telegram-Bot-Api-Secret-Token\` header. The endpoint rejects requests without a matching secret.
 
 ## Commands
 
-- `/start`, `/help`
-- `/status`, `/health`
-- `/site`
-- `/database`
-- `/security`
+- \`/start\`, \`/help\`
+- \`/status\`, \`/health\`
+- \`/site\`
+- \`/database\`
+- \`/security\`
 
-Only private messages from IDs in `TELEGRAM_CHAT_IDS` are processed. Updates are deduplicated through the existing Redis-compatible rate-limit store. No raw IP addresses, credentials, or session tokens are sent to Telegram.
+Only private messages from IDs in \`TELEGRAM_CHAT_IDS\` are processed. Updates are deduplicated through the existing Redis-compatible rate-limit store. No raw IP addresses, credentials, or session tokens are sent to Telegram.
 
 ## Current limitations
 

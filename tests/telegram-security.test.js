@@ -1,0 +1,259 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const Module = require("node:module");
+const path = require("node:path");
+
+const repoRoot = path.resolve(__dirname, "..");
+
+function withEnv(values, callback) {
+  const previous = new Map();
+  for (const [key, value] of Object.entries(values)) {
+    previous.set(key, process.env[key]);
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+
+  return Promise.resolve()
+    .then(callback)
+    .finally(() => {
+      for (const [key, value] of previous) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    });
+}
+
+function loadFresh(relativePath, mocks) {
+  const filename = path.join(repoRoot, relativePath);
+  delete require.cache[filename];
+
+  const originalLoad = Module._load;
+  Module._load = function (request, parent, isMain) {
+    if (parent && parent.filename === filename &&
+        Object.prototype.hasOwnProperty.call(mocks, request)) {
+      return mocks[request];
+    }
+    return originalLoad.call(this, request, parent, isMain);
+  };
+
+  try {
+    return require(filename);
+  } finally {
+    Module._load = originalLoad;
+  }
+}
+
+function response(status, payload) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    async json() { return payload; }
+  };
+}
+
+function createWebhookResponse() {
+  return {
+    statusCode: 200,
+    headers: {},
+    payload: null,
+    setHeader(name, value) { this.headers[name] = value; },
+    status(code) { this.statusCode = code; return this; },
+    json(value) { this.payload = value; return this; }
+  };
+}
+
+const clientKey = "ip:203.0.113.9";
+const telegramEnv = {
+  TELEGRAM_BOT_TOKEN: "123456:abcdefghijklmnopqrstuvwxyzABCDE",
+  TELEGRAM_CHAT_IDS: "8751045482",
+  TELEGRAM_WEBHOOK_SECRET: "test_webhook_secret_12345678901234567890"
+};
+
+test("failed-login alert is delivered at the configured threshold without exposing secrets", async () => {
+  await withEnv(telegramEnv, async () => {
+    let count = 0;
+    let claims = 0;
+    let sent;
+    const alerts = loadFresh("api/_lib/security-alerts.js", {
+      "./rate-limit": {
+        async consume() { return { count: ++count }; },
+        async claimOnce() { claims += 1; return true; }
+      }
+    });
+    const originalFetch = global.fetch;
+    global.fetch = async (url, options) => {
+      sent = { url: String(url), body: JSON.parse(options.body) };
+      return response(200, { ok: true, result: { message_id: 1 } });
+    };
+
+    try {
+      await alerts.recordAdminLoginFailure(clientKey, "invalid_password");
+      await alerts.recordAdminLoginFailure(clientKey, "invalid_password");
+      assert.equal(sent, undefined);
+      await alerts.recordAdminLoginFailure(clientKey, "invalid_password");
+
+      assert.equal(claims, 1);
+      assert.equal(sent.body.chat_id, "8751045482");
+      assert.match(sent.body.text, /Repeated failed admin login/);
+      assert.match(sent.body.text, /Attempts in 15 minutes: 3/);
+      assert.doesNotMatch(sent.body.text, /123456:abcdefghijklmnopqrstuvwxyzABCDE/);
+      assert.doesNotMatch(sent.body.text, /203\.0\.113\.9/);
+      assert.equal(sent.url.includes(telegramEnv.TELEGRAM_BOT_TOKEN), true);
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+});
+
+test("failed-login alert respects the distributed cooldown", async () => {
+  await withEnv(telegramEnv, async () => {
+    let sends = 0;
+    const alerts = loadFresh("api/_lib/security-alerts.js", {
+      "./rate-limit": {
+        async consume() { return { count: 3 }; },
+        async claimOnce() { return false; }
+      }
+    });
+    const originalFetch = global.fetch;
+    global.fetch = async () => {
+      sends += 1;
+      return response(200, { ok: true, result: {} });
+    };
+
+    try {
+      await alerts.recordAdminLoginFailure(clientKey, "invalid_totp");
+      assert.equal(sends, 0);
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+});
+
+test("successful admin login sends a notification without raw client IP", async () => {
+  await withEnv(telegramEnv, async () => {
+    let sent;
+    const alerts = loadFresh("api/_lib/security-alerts.js", {
+      "./rate-limit": {
+        async consume() { return { count: 1 }; },
+        async claimOnce() { return true; }
+      }
+    });
+    const originalFetch = global.fetch;
+    global.fetch = async (_url, options) => {
+      sent = JSON.parse(options.body);
+      return response(200, { ok: true, result: {} });
+    };
+
+    try {
+      await alerts.recordAdminLoginSuccess(clientKey);
+      assert.equal(sent.chat_id, "8751045482");
+      assert.match(sent.text, /Successful admin login/);
+      assert.doesNotMatch(sent.text, /203\.0\.113\.9/);
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+});
+
+test("Telegram delivery failures are contained and do not throw into login flow", async () => {
+  await withEnv(telegramEnv, async () => {
+    const alerts = loadFresh("api/_lib/security-alerts.js", {
+      "./rate-limit": {
+        async consume() { return { count: 3 }; },
+        async claimOnce() { return true; }
+      }
+    });
+    const originalFetch = global.fetch;
+    const originalError = console.error;
+    global.fetch = async () => response(502, { ok: false });
+    console.error = () => {};
+
+    try {
+      await assert.doesNotReject(
+        alerts.recordAdminLoginFailure(clientKey, "invalid_password")
+      );
+    } finally {
+      global.fetch = originalFetch;
+      console.error = originalError;
+    }
+  });
+});
+
+test("Telegram webhook rejects a wrong secret before processing the update", async () => {
+  await withEnv(telegramEnv, async () => {
+    let claims = 0;
+    const webhook = loadFresh("api/_lib/telegram-monitor.js", {
+      "./rate-limit": {
+        async claimOnce() { claims += 1; return true; }
+      },
+      "@neondatabase/serverless": {
+        neon() { throw new Error("database must not be accessed"); }
+      }
+    });
+    const req = {
+      method: "POST",
+      headers: { "x-telegram-bot-api-secret-token": "wrong_secret_value" },
+      body: { update_id: 1, message: { text: "/help", chat: { id: 8751045482 }, from: { id: 8751045482 } } }
+    };
+    const res = createWebhookResponse();
+
+    await webhook(req, res);
+    assert.equal(res.statusCode, 403);
+    assert.equal(claims, 0);
+  });
+});
+
+test("Telegram webhook ignores unauthorized senders and deduplicates authorized updates", async () => {
+  await withEnv(telegramEnv, async () => {
+    let claims = 0;
+    let sends = 0;
+    const webhook = loadFresh("api/_lib/telegram-monitor.js", {
+      "./rate-limit": {
+        async claimOnce() { claims += 1; return claims === 1; }
+      },
+      "@neondatabase/serverless": {
+        neon() { throw new Error("database must not be accessed for help"); }
+      }
+    });
+    const originalFetch = global.fetch;
+    global.fetch = async () => {
+      sends += 1;
+      return response(200, { ok: true, result: { message_id: 1 } });
+    };
+
+    const makeRequest = (updateId, chatId, senderId) => ({
+      method: "POST",
+      headers: {
+        "x-telegram-bot-api-secret-token": telegramEnv.TELEGRAM_WEBHOOK_SECRET
+      },
+      body: {
+        update_id: updateId,
+        message: { text: "/help", chat: { id: chatId }, from: { id: senderId } }
+      }
+    });
+
+    try {
+      const unauthorized = createWebhookResponse();
+      await webhook(makeRequest(10, 999999999, 999999999), unauthorized);
+      assert.equal(unauthorized.statusCode, 200);
+      assert.equal(claims, 0);
+      assert.equal(sends, 0);
+
+      const first = createWebhookResponse();
+      await webhook(makeRequest(11, 8751045482, 8751045482), first);
+      assert.equal(first.statusCode, 200);
+      assert.equal(claims, 1);
+      assert.equal(sends, 1);
+
+      const duplicate = createWebhookResponse();
+      await webhook(makeRequest(11, 8751045482, 8751045482), duplicate);
+      assert.equal(duplicate.statusCode, 200);
+      assert.equal(claims, 2);
+      assert.equal(sends, 1);
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+});
