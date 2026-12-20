@@ -2,34 +2,50 @@
 
 const crypto = require("crypto");
 const { neon } = require("@neondatabase/serverless");
-const { claimOnce } = require("./rate-limit");
+const { claimOnce, reset } = require("./rate-limit");
 
 const TIMEOUT_MS = 4500;
+const UPDATE_TTL_SECONDS = 86400;
 const COMMANDS = new Set(["start", "help", "status", "site", "database", "health", "security"]);
+const TOKEN_PATTERN = /^\\d{5,15}:[A-Za-z0-9_-]{20,}$/;
+const SECRET_PATTERN = /^[A-Za-z0-9_-]{32,256}$/;
+const CHAT_ID_PATTERN = /^-?\\d{5,20}$/;
+
+function getSecurityConfigStatus() {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const rawIds = process.env.TELEGRAM_CHAT_IDS;
+  const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
+  const ids = typeof rawIds === "string"
+    ? Array.from(new Set(rawIds.split(",").map((id) => id.trim())))
+    : [];
+
+  return {
+    token: typeof token === "string" && TOKEN_PATTERN.test(token),
+    chatIds: ids.length >= 1 && ids.length <= 5 &&
+      ids.every((id) => CHAT_ID_PATTERN.test(id)),
+    webhookSecret: typeof secret === "string" && SECRET_PATTERN.test(secret)
+  };
+}
 
 function getConfig() {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const rawIds = process.env.TELEGRAM_CHAT_IDS;
   const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
   const base = process.env.SITE_BASE_URL || "https://mina-portfolio-pied.vercel.app";
+  const security = getSecurityConfigStatus();
 
-  if (
-    typeof token !== "string" ||
-    !/^\d{5,15}:[A-Za-z0-9_-]{20,}$/.test(token) ||
-    typeof rawIds !== "string" ||
-    typeof secret !== "string" ||
-    !/^[A-Za-z0-9_-]{32,256}$/.test(secret)
-  ) return null;
-
-  const chatIds = Array.from(new Set(rawIds.split(",").map((id) => id.trim())));
-  if (chatIds.length < 1 || chatIds.length > 5 ||
-      chatIds.some((id) => !/^-?\d{5,20}$/.test(id))) return null;
+  if (!security.token || !security.chatIds || !security.webhookSecret) return null;
 
   let url;
   try { url = new URL(base); } catch { return null; }
   if (url.protocol !== "https:" || url.username || url.password) return null;
 
-  return { token, chatIds, secret, siteBaseUrl: url.origin };
+  return {
+    token,
+    chatIds: Array.from(new Set(rawIds.split(",").map((id) => id.trim()))),
+    secret,
+    siteBaseUrl: url.origin
+  };
 }
 
 async function telegramCall(config, method, payload) {
@@ -89,15 +105,23 @@ async function checkDatabase() {
   try {
     const sql = neon(connectionString);
     const rows = await sql.query(
-      "SELECT current_user AS database_role, current_database() AS database_name, 1 AS check_result"
+      "SELECT current_user AS database_role, current_database() AS database_name, 1 AS check_result, " +
+      "(SELECT COUNT(*)::int FROM public.site_projects WHERE is_visible = TRUE) AS visible_projects, " +
+      "(SELECT COUNT(*)::int FROM public.site_pages WHERE is_published = TRUE) AS published_pages"
     );
     const row = rows[0];
     if (!row || Number(row.check_result) !== 1) {
       return { ok: false, reason: "Database health query failed." };
     }
-    return { ok: true, role: row.database_role, database: row.database_name };
+    return {
+      ok: true,
+      role: row.database_role,
+      database: row.database_name,
+      visibleProjects: Number(row.visible_projects),
+      publishedPages: Number(row.published_pages)
+    };
   } catch {
-    return { ok: false, reason: "Database connection or query failed." };
+    return { ok: false, reason: "Database connection or monitoring query failed." };
   }
 }
 
@@ -106,74 +130,99 @@ function helpText() {
     "M.A.S.H CYVEX — Project Monitor",
     "",
     "/status — project overview",
-    "/site — website availability",
-    "/database — database connection and runtime role",
-    "/health — website and database checks",
-    "/security — security monitoring configuration",
+    "/site — website and public content availability",
+    "/database — database connection, runtime role, and content counts",
+    "/health — technical website and database checks",
+    "/security — validated security monitoring configuration",
     "/help — command list",
     "",
     "Read-only mode: no deployments, file changes, or database writes."
   ].join("\n");
 }
 
+function formatDatabaseLines(db) {
+  if (!db.ok) return ["Database: UNAVAILABLE", db.reason];
+  return [
+    "Database: CONNECTED",
+    "Database role: " + db.role,
+    "Runtime role: " + (db.role === "mash_app_runtime" ? "PASS" : "WARNING — expected mash_app_runtime"),
+    "Visible projects: " + db.visibleProjects,
+    "Published pages: " + db.publishedPages
+  ];
+}
+
+function formatSecurityLines() {
+  const status = getSecurityConfigStatus();
+  return [
+    "Telegram token: " + (status.token ? "VALID" : "INVALID / MISSING"),
+    "Allowed chat IDs: " + (status.chatIds ? "VALID" : "INVALID / MISSING"),
+    "Webhook secret: " + (status.webhookSecret ? "VALID" : "INVALID / MISSING"),
+    "Admin alerts: failed-login threshold alerts and successful-login notifications.",
+    "No passwords, tokens, raw IP addresses, or session data are exposed.",
+    "Configuration checks do not constitute a full security audit."
+  ];
+}
+
 async function buildReply(command, config) {
   if (command === "start" || command === "help") return helpText();
 
-  if (command === "site") {
-    const site = await checkSite(config);
+  if (command === "security") {
     return [
-      "M.A.S.H CYVEX — WEBSITE",
-      "Status: " + (site.ok ? "ONLINE" : "UNAVAILABLE"),
+      "M.A.S.H CYVEX — SECURITY MONITOR",
+      ...formatSecurityLines()
+    ].join("\n");
+  }
+
+  if (command === "site") {
+    const [site, db] = await Promise.all([checkSite(config), checkDatabase()]);
+    const overallOk = site.ok && db.ok;
+    return [
+      "M.A.S.H CYVEX — WEBSITE STATUS",
+      "Overall: " + (overallOk ? "ONLINE" : "DEGRADED"),
+      "Health endpoint: " + (site.ok ? "ONLINE" : "UNAVAILABLE"),
       "HTTP: " + (site.status === null ? "No response" : site.status),
+      ...formatDatabaseLines(db),
       config.siteBaseUrl
     ].join("\n");
   }
 
   if (command === "database") {
     const db = await checkDatabase();
-    if (!db.ok) return "DATABASE: CHECK FAILED\n" + db.reason;
     return [
       "M.A.S.H CYVEX — DATABASE",
-      "Connection: OK",
-      "Runtime role: " + db.role,
-      "Database: " + db.database,
-      db.role === "mash_app_runtime"
-        ? "Runtime role check: PASS"
-        : "Runtime role check: WARNING — expected mash_app_runtime"
+      ...formatDatabaseLines(db)
     ].join("\n");
   }
 
-  if (command === "health" || command === "status") {
-    const results = await Promise.all([checkSite(config), checkDatabase()]);
-    const site = results[0];
-    const db = results[1];
+  if (command === "health") {
+    const [site, db] = await Promise.all([checkSite(config), checkDatabase()]);
     return [
       "M.A.S.H CYVEX — HEALTH REPORT",
-      "Website: " + (site.ok ? "ONLINE" : "UNAVAILABLE") +
+      "Website API: " + (site.ok ? "ONLINE" : "UNAVAILABLE") +
         " (HTTP " + (site.status === null ? "no response" : site.status) + ")",
-      "Database: " + (db.ok ? "CONNECTED" : "UNAVAILABLE"),
-      db.ok ? "Database role: " + db.role : db.reason,
-      db.ok && db.role !== "mash_app_runtime"
-        ? "WARNING: database role is not mash_app_runtime."
-        : db.ok ? "Runtime role: PASS" : "",
+      ...formatDatabaseLines(db),
       "",
       "Read-only checks do not prove the absence of vulnerabilities."
-    ].filter(Boolean).join("\n");
+    ].join("\n");
   }
 
-  if (command === "security") {
-    const configured = Boolean(
-      process.env.TELEGRAM_BOT_TOKEN &&
-      process.env.TELEGRAM_CHAT_IDS &&
-      process.env.TELEGRAM_WEBHOOK_SECRET
-    );
+  if (command === "status") {
+    const [site, db] = await Promise.all([checkSite(config), checkDatabase()]);
+    const security = getSecurityConfigStatus();
+    const securityOk = security.token && security.chatIds && security.webhookSecret;
+    const overallOk = site.ok && db.ok && db.role === "mash_app_runtime" && securityOk;
     return [
-      "M.A.S.H CYVEX — SECURITY MONITOR",
-      "Telegram configuration: " + (configured ? "PRESENT" : "INCOMPLETE"),
-      "Admin alerts: threshold-based failed-login alerts and successful-login notifications.",
-      "No passwords, tokens, raw IP addresses, or session data are exposed.",
-      "Configuration status is not a full security audit."
-    ].join("\n");
+      "M.A.S.H CYVEX — PROJECT OVERVIEW",
+      "Overall: " + (overallOk ? "HEALTHY" : "NEEDS ATTENTION"),
+      "Website API: " + (site.ok ? "ONLINE" : "UNAVAILABLE"),
+      "Database: " + (db.ok ? "CONNECTED" : "UNAVAILABLE"),
+      db.ok ? "Runtime role: " + (db.role === "mash_app_runtime" ? "PASS" : "WARNING") : db.reason,
+      db.ok ? "Visible projects: " + db.visibleProjects : "",
+      db.ok ? "Published pages: " + db.publishedPages : "",
+      "Telegram monitoring configuration: " + (securityOk ? "VALID" : "INVALID"),
+      "",
+      "Use /health, /database, or /security for details."
+    ].filter(Boolean).join("\n");
   }
 
   return helpText();
@@ -217,26 +266,48 @@ module.exports = async function telegramWebhook(req, res) {
   }
 
   const text = typeof message.text === "string" ? message.text.trim() : "";
-  const match = text.match(/^\/([a-zA-Z]+)(?:@[a-zA-Z0-9_]+)?(?:\s|$)/);
+  const match = text.match(/^\\/([a-zA-Z]+)(?:@[a-zA-Z0-9_]+)?(?:\\s|$)/);
   if (!match) return res.status(200).json({ ok: true });
 
   const command = match[1].toLowerCase();
-  try {
-    const claimed = await claimOnce("mash:telegram:update:" + update.update_id, 86400);
-    if (!claimed) return res.status(200).json({ ok: true });
+  if (!COMMANDS.has(command)) {
+    try {
+      await sendMessage(config, chatId, "Unknown command. Send /help to see available commands.");
+      return res.status(200).json({ ok: true });
+    } catch {
+      console.error("[telegram-monitor] Unknown-command reply delivery failed.");
+      return res.status(503).json({ error: "Temporary delivery failure." });
+    }
+  }
 
-    const reply = COMMANDS.has(command)
-      ? await buildReply(command, config)
-      : "Unknown command. Send /help to see available commands.";
+  const updateKey = "mash:telegram:update:" + update.update_id;
+  let claimed = false;
+
+  try {
+    claimed = await claimOnce(updateKey, UPDATE_TTL_SECONDS);
+    if (!claimed) return res.status(200).json({ ok: true });
+  } catch {
+    console.error("[telegram-monitor] Update deduplication service failed.");
+    return res.status(503).json({ error: "Temporary processing failure." });
+  }
+
+  let reply;
+  try {
+    reply = await buildReply(command, config);
+  } catch {
+    reply = "The check could not be completed. Try again shortly.";
+  }
+
+  try {
     await sendMessage(config, chatId, reply);
     return res.status(200).json({ ok: true });
   } catch {
-    console.error("[telegram-monitor] Command processing failed.");
     try {
-      await sendMessage(config, chatId, "The check could not be completed. Try again shortly.");
+      await reset(updateKey);
     } catch {
-      console.error("[telegram-monitor] Reply delivery failed.");
+      console.error("[telegram-monitor] Failed to release update claim after delivery failure.");
     }
-    return res.status(200).json({ ok: true });
+    console.error("[telegram-monitor] Reply delivery failed; Telegram retry requested.");
+    return res.status(503).json({ error: "Temporary delivery failure." });
   }
 };
