@@ -1,0 +1,67 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { normalizeOSV, normalizeGitleaks, buildMessages } = require("../scripts/cyvex-security-report");
+
+test("OSV advisories are normalized with package, version, aliases, and severity", () => {
+  const findings = normalizeOSV({
+    results: [{
+      source: { path: "/repo/package-lock.json", type: "lockfile" },
+      packages: [{
+        package: { name: "example-package", version: "1.2.3", ecosystem: "npm" },
+        vulnerabilities: [{
+          id: "GHSA-abcd-1234-efgh",
+          aliases: ["CVE-2026-12345"],
+          summary: "Example advisory",
+          database_specific: { severity: "HIGH" }
+        }]
+      }]
+    }]
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].severity, "high");
+  assert.match(findings[0].title, /GHSA-abcd-1234-efgh/);
+  assert.match(findings[0].location, /example-package@1.2.3/);
+  assert.match(findings[0].evidence, /CVE-2026-12345/);
+});
+
+test("finding history keeps every result rather than truncating at the notification limit", () => {
+  const findings = Array.from({ length: 75 }, (_, index) => ({
+    id: "finding-" + index,
+    scanner: "test",
+    severity: "low",
+    title: "Finding " + index,
+    location: "file-" + index,
+    evidence: "test evidence",
+    remediation: "review"
+  }));
+  const previous = Object.fromEntries(findings.map((item) => [item.id, item]));
+  const result = buildMessages(findings, previous, { sha: "abcdef0123456789", runUrl: "workflow" }, true);
+  assert.equal(Object.keys(result.current).length, 75);
+  assert.equal(result.messages.length, 0);
+});
+
+test("incomplete scan retains prior findings and never marks them recovered", () => {
+  const previous = {
+    old: { id: "old", title: "Prior finding", severity: "high", location: "api/file.js" }
+  };
+  const result = buildMessages([], previous, { sha: "abcdef0123456789", runUrl: "workflow" }, false);
+  assert.equal(result.current && Object.keys(result.current).length, 0);
+  assert.equal(result.messages.some((message) => message.includes("SECURITY RECOVERY")), false);
+  assert.equal(result.messages.some((message) => message.includes("SCANNER WARNING")), true);
+});
+
+test("Gitleaks normalization never includes a matched secret value", () => {
+  const findings = normalizeGitleaks([{
+    Fingerprint: "fingerprint",
+    RuleID: "generic-api-key",
+    File: "config.js",
+    StartLine: 12,
+    Description: "API key",
+    Secret: "do-not-disclose-this"
+  }]);
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].evidence.includes("do-not-disclose-this"), false);
+  assert.equal(JSON.stringify(findings).includes("do-not-disclose-this"), false);
+});
