@@ -51,6 +51,12 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm audit --omit=dev --json > npm-audit.json || test -s npm-audit.json
 
+      - name: Dependency intelligence with OSV-Scanner
+        continue-on-error: true
+        shell: bash
+        run: |
+          docker run --rm -v "$PWD:/src" ghcr.io/google/osv-scanner:v2.8.0 scan source -r /src --format json --output-file /src/osv.json || test -s osv.json
+
       - name: Static analysis with Semgrep
         continue-on-error: true
         shell: bash
@@ -83,6 +89,7 @@ jobs:
           path: |
             npm-audit.json
             semgrep.json
+            osv.json
             scanner-output/gitleaks.json
           if-no-files-found: ignore
           retention-days: 14
