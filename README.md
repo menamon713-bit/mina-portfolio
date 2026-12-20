@@ -2,8 +2,7 @@
 
 Arabic-first, bilingual personal portfolio and project website for M.A.S.H CYVEX.
 
-**Production:** https://mina-portfolio-pied.vercel.app  
-**Admin dashboard:** https://mina-portfolio-pied.vercel.app/dashboard.html
+**Production:** https://mina-portfolio-pied.vercel.app
 
 ## Overview
 
@@ -17,7 +16,7 @@ The site is a serverless portfolio with database-backed content and projects, an
 - Admin login throttling and security event notifications through Telegram.
 - Read-only Telegram project monitor for website and database health.
 - Security headers configured through `vercel.json`.
-- GitHub Actions dependency and JavaScript syntax checks, plus Dependabot updates.
+- GitHub Actions security scanning for dependencies, source code patterns, and exposed secrets, plus Dependabot updates.
 
 ## Technology
 
@@ -73,10 +72,9 @@ Report suspected vulnerabilities privately through the repository's supported re
 
 ## Local checks
 
-The repository does not include a committed lockfile. The security workflow generates a temporary lockfile, installs dependencies without lifecycle scripts, audits production dependencies, and checks JavaScript syntax.
+The repository includes a committed npm lockfile. The security workflow installs the pinned dependencies with lifecycle scripts disabled, audits production dependencies, and runs the CYVEX security scanners.
 
 ```bash
-npm install --package-lock-only --ignore-scripts --no-audit --no-fund
 npm ci --ignore-scripts --no-audit --no-fund
 npm audit --omit=dev
 ```
