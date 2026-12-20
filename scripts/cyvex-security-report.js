@@ -5,7 +5,7 @@ const crypto = require("node:crypto");
 
 const STATE_DIR = path.join(process.cwd(), ".cyvex-security-state");
 const STATE_FILE = path.join(STATE_DIR, "findings.json");
-const MAX_FINDINGS = 40;
+const MAX_TELEGRAM_FINDINGS = 40;
 
 function readJson(file) {
   try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return null; }
@@ -48,6 +48,31 @@ function normalizeSemgrep(report) {
       remediation: "Review the Semgrep rule guidance and validate the finding before changing code."
     };
   });
+}
+function normalizeOSV(report) {
+  const out = [];
+  for (const result of report.results || []) {
+    for (const pkg of result.packages || []) {
+      const meta = pkg.package || {};
+      for (const vuln of pkg.vulnerabilities || []) {
+        const aliases = Array.isArray(vuln.aliases) ? vuln.aliases : [];
+        const advisoryId = vuln.id || aliases[0] || "OSV advisory";
+        const scoreText = (vuln.severity || []).map((x) => String(x.score || "")).find((x) => /^CVSS:/.test(x));
+        const score = scoreText ? Number(scoreText.split("/")[0].replace(/^CVSS:/, "")) : NaN;
+        const severity = Number.isFinite(score) ? (score >= 9 ? "critical" : score >= 7 ? "high" : score >= 4 ? "medium" : "low") : "unknown";
+        out.push({
+          id: id(["osv", advisoryId, meta.ecosystem || "", meta.name || "", meta.version || ""]),
+          scanner: "OSV-Scanner",
+          severity,
+          title: clean(advisoryId + (vuln.summary ? ": " + vuln.summary : "")),
+          location: clean((result.source?.path || "lockfile") + " — " + (meta.name || "unknown package") + "@" + (meta.version || "unknown version")),
+          evidence: "Known advisory match from OSV.dev. Ecosystem: " + clean(meta.ecosystem || "unknown", 80) + (aliases.length ? "; aliases: " + clean(aliases.join(", "), 120) : ""),
+          remediation: "Check the advisory's affected and fixed version ranges; upgrade to a patched compatible release where available."
+        });
+      }
+    }
+  }
+  return out;
 }
 function normalizeGitleaks(report) {
   return report.map((item) => ({
@@ -111,14 +136,16 @@ async function main() {
   const npm = readJson("npm-audit.json");
   const semgrep = readJson("semgrep.json");
   const gitleaks = readJson(path.join("scanner-output", "gitleaks.json"));
-  const complete = !!npm && !!npm.vulnerabilities && !!semgrep && Array.isArray(semgrep.results) && Array.isArray(gitleaks);
+  const osv = readJson("osv.json");
+  const complete = !!npm && !!npm.vulnerabilities && !!semgrep && Array.isArray(semgrep.results) && Array.isArray(gitleaks) && !!osv && Array.isArray(osv.results);
   const findings = complete
-    ? [...new Map([...normalizeNpm(npm), ...normalizeSemgrep(semgrep), ...normalizeGitleaks(gitleaks)].map((x) => [x.id, x])).values()].slice(0, MAX_FINDINGS)
+    ? [...new Map([...normalizeNpm(npm), ...normalizeSemgrep(semgrep), ...normalizeOSV(osv), ...normalizeGitleaks(gitleaks)].map((x) => [x.id, x])).values()]
     : [...new Map([
         ...normalizeNpm(npm && npm.vulnerabilities ? npm : { vulnerabilities: {} }),
         ...normalizeSemgrep(semgrep && Array.isArray(semgrep.results) ? semgrep : { results: [] }),
+        ...normalizeOSV(osv && Array.isArray(osv.results) ? osv : { results: [] }),
         ...normalizeGitleaks(Array.isArray(gitleaks) ? gitleaks : [])
-      ].map((x) => [x.id, x])).values()].slice(0, MAX_FINDINGS);
+      ].map((x) => [x.id, x])).values()];
   let previous = readJson(STATE_FILE);
   if (!previous || typeof previous !== "object" || Array.isArray(previous)) previous = {};
   const context = {
@@ -134,11 +161,12 @@ async function main() {
     console.log(JSON.stringify({ complete, findings: findings.length, notifications: "not_configured" }));
     return;
   }
-  for (const message of messages) await sendTelegram(message);
-  console.log(JSON.stringify({ complete, findings: findings.length, notificationsSent: messages.length }));
+  const deliver = messages.slice(0, MAX_TELEGRAM_FINDINGS);
+  for (const message of deliver) await sendTelegram(message);
+  console.log(JSON.stringify({ complete, findings: findings.length, notificationsSent: deliver.length, notificationsDeferred: Math.max(0, messages.length - deliver.length) }));
 }
 if (require.main === module) main().catch((error) => {
   console.error("[cyvex-security-report] " + clean(error.message, 220));
   process.exitCode = 1;
 });
-module.exports = { normalizeNpm, normalizeSemgrep, normalizeGitleaks, buildMessages };
+module.exports = { normalizeNpm, normalizeSemgrep, normalizeOSV, normalizeGitleaks, buildMessages };
