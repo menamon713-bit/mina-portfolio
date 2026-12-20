@@ -105,7 +105,7 @@ function buildMessages(findings, previous, context, complete) {
   ].join("\n"));
   if (fresh.length > MAX_TELEGRAM_FINDINGS) messages.push([
     "M.A.S.H CYVEX — ADDITIONAL FINDINGS",
-    "Additional new findings not individually messaged: " + (fresh.length - (MAX_TELEGRAM_FINDINGS - 1)),
+    "Additional new findings not individually messaged: " + (fresh.length - (MAX_TELEGRAM_FINDINGS - 2)),
     "The full finding set is retained in the workflow artifact.", context.runUrl
   ].join("\n"));
   if (!complete) messages.push([
