@@ -39,7 +39,9 @@ test("finding history keeps every result rather than truncating at the notificat
   const previous = Object.fromEntries(findings.map((item) => [item.id, item]));
   const result = buildMessages(findings, previous, { sha: "abcdef0123456789", runUrl: "workflow" }, true);
   assert.equal(Object.keys(result.current).length, 75);
-  assert.equal(result.messages.length, 0);
+  assert.equal(result.messages.length, 1);
+  assert.match(result.messages[0], /SECURITY SCAN/);
+  assert.match(result.messages[0], /Known findings: 75/);
 });
 
 test("incomplete scan retains prior findings and never marks them recovered", () => {
