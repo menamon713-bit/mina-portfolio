@@ -5,10 +5,11 @@ The `CYVEX Security Scanner` workflow runs on pushes and pull requests targeting
 ## Included checks
 
 - **npm audit**: known advisories affecting production dependencies.
+- **OSV-Scanner v2.8.0**: checks discovered dependency lockfiles against the OSV.dev vulnerability database, including CVE/GHSA aliases where available.
 - **Semgrep**: JavaScript/Node.js static-analysis rules.
 - **Gitleaks**: secret-pattern detection across repository history.
 
-The workflow stores the previous finding fingerprints in a GitHub Actions cache. It sends Telegram notifications for newly detected findings and findings no longer detected. Finding messages include scanner, severity, title, file/package and line where available, evidence with secret values withheld, remediation guidance, commit, and run link.
+The workflow stores the full previous finding fingerprint set in a GitHub Actions cache. Telegram delivery is capped per run to avoid flooding; the report state itself is not truncated. OSV-Scanner is pinned to v2.8.0 and checks the dependency lockfile generated for the npm audit run. It sends Telegram notifications for newly detected findings and findings no longer detected. Finding messages include scanner, severity, title, file/package and line where available, evidence with secret values withheld, remediation guidance, commit, and run link.
 
 ## Required GitHub Actions secrets
 
@@ -23,6 +24,6 @@ Until both Actions secrets are configured, scans still run and their JSON output
 
 ## Interpretation
 
-Scanner matches are findings that require triage, not automatic proof of an exploitable vulnerability. Gitleaks deliberately never includes the matched secret value in Telegram. A finding marked no longer detected should be reviewed before declaring the issue fixed.
+OSV matches are dependency/advisory matches that require checking affected version ranges and reachability; they do not by themselves prove that a vulnerable code path is exploitable. Scanner matches require triage, not automatic proof of an exploitable vulnerability. Gitleaks deliberately never includes the matched secret value in Telegram. A finding marked no longer detected should be reviewed before declaring the issue fixed.
 
 This is a defensive, non-invasive repository scan. It does not exploit the live website, test authenticated admin flows, or guarantee detection of every vulnerability.
