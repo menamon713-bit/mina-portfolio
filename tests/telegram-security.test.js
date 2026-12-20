@@ -186,7 +186,8 @@ test("Telegram webhook rejects a wrong secret before processing the update", asy
     let claims = 0;
     const webhook = loadFresh("api/_lib/telegram-monitor.js", {
       "./rate-limit": {
-        async claimOnce() { claims += 1; return true; }
+        async claimOnce() { claims += 1; return true; },
+        async reset() {}
       },
       "@neondatabase/serverless": {
         neon() { throw new Error("database must not be accessed"); }
@@ -211,7 +212,8 @@ test("Telegram webhook ignores unauthorized senders and deduplicates authorized 
     let sends = 0;
     const webhook = loadFresh("api/_lib/telegram-monitor.js", {
       "./rate-limit": {
-        async claimOnce() { claims += 1; return claims === 1; }
+        async claimOnce() { claims += 1; return claims === 1; },
+        async reset() {}
       },
       "@neondatabase/serverless": {
         neon() { throw new Error("database must not be accessed for help"); }
@@ -252,6 +254,148 @@ test("Telegram webhook ignores unauthorized senders and deduplicates authorized 
       assert.equal(duplicate.statusCode, 200);
       assert.equal(claims, 2);
       assert.equal(sends, 1);
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+});
+
+
+test("webhook releases the update claim and requests Telegram retry when reply delivery fails", async () => {
+  await withEnv(telegramEnv, async () => {
+    let claims = 0;
+    let resets = 0;
+    const webhook = loadFresh("api/_lib/telegram-monitor.js", {
+      "./rate-limit": {
+        async claimOnce() { claims += 1; return true; },
+        async reset() { resets += 1; }
+      },
+      "@neondatabase/serverless": {
+        neon() { throw new Error("database must not be accessed for help"); }
+      }
+    });
+    const originalFetch = global.fetch;
+    global.fetch = async () => response(502, { ok: false });
+    const req = {
+      method: "POST",
+      headers: { "x-telegram-bot-api-secret-token": telegramEnv.TELEGRAM_WEBHOOK_SECRET },
+      body: {
+        update_id: 12,
+        message: { text: "/help", chat: { id: 8751045482 }, from: { id: 8751045482 } }
+      }
+    };
+    const res = createWebhookResponse();
+
+    try {
+      await webhook(req, res);
+      assert.equal(res.statusCode, 503);
+      assert.equal(claims, 1);
+      assert.equal(resets, 1);
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+});
+
+test("security command reports validity, not mere presence, of Telegram settings", async () => {
+  await withEnv({
+    TELEGRAM_BOT_TOKEN: "not-a-valid-token",
+    TELEGRAM_CHAT_IDS: "not-a-chat-id",
+    TELEGRAM_WEBHOOK_SECRET: "short"
+  }, async () => {
+    const webhook = loadFresh("api/_lib/telegram-monitor.js", {
+      "./rate-limit": {
+        async claimOnce() { return true; },
+        async reset() {}
+      },
+      "@neondatabase/serverless": {
+        neon() { throw new Error("database must not be accessed for security"); }
+      }
+    });
+    const originalFetch = global.fetch;
+    let sentText = "";
+    global.fetch = async (_url, options) => {
+      sentText = JSON.parse(options.body).text;
+      return response(200, { ok: true, result: {} });
+    };
+    const req = {
+      method: "POST",
+      headers: { "x-telegram-bot-api-secret-token": telegramEnv.TELEGRAM_WEBHOOK_SECRET },
+      body: {
+        update_id: 13,
+        message: { text: "/security", chat: { id: 8751045482 }, from: { id: 8751045482 } }
+      }
+    };
+    const res = createWebhookResponse();
+
+    try {
+      await webhook(req, res);
+      assert.equal(res.statusCode, 200);
+      assert.match(sentText, /Telegram token: INVALID \/ MISSING/);
+      assert.match(sentText, /Allowed chat IDs: INVALID \/ MISSING/);
+      assert.match(sentText, /Webhook secret: INVALID \/ MISSING/);
+      assert.doesNotMatch(sentText, /not-a-valid-token|not-a-chat-id|short/);
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+});
+
+test("site and status commands include database content counts", async () => {
+  await withEnv({ ...telegramEnv, DATABASE_URL: "postgres://test" }, async () => {
+    const webhook = loadFresh("api/_lib/telegram-monitor.js", {
+      "./rate-limit": {
+        async claimOnce() { return true; },
+        async reset() {}
+      },
+      "@neondatabase/serverless": {
+        neon() {
+          return {
+            async query() {
+              return [{
+                database_role: "mash_app_runtime",
+                database_name: "neondb",
+                check_result: 1,
+                visible_projects: 6,
+                published_pages: 3
+              }];
+            }
+          };
+        }
+      }
+    });
+    const originalFetch = global.fetch;
+    const sent = [];
+    global.fetch = async (url) => {
+      if (String(url).endsWith("/api/health")) return response(200, { success: true });
+      return response(200, { ok: true, result: {} });
+    };
+    const makeRequest = (updateId, command) => ({
+      method: "POST",
+      headers: { "x-telegram-bot-api-secret-token": telegramEnv.TELEGRAM_WEBHOOK_SECRET },
+      body: {
+        update_id: updateId,
+        message: { text: "/" + command, chat: { id: 8751045482 }, from: { id: 8751045482 } }
+      }
+    });
+
+    global.fetch = async (url, options) => {
+      if (String(url).endsWith("/api/health")) return response(200, { success: true });
+      sent.push(JSON.parse(options.body).text);
+      return response(200, { ok: true, result: {} });
+    };
+
+    try {
+      const siteRes = createWebhookResponse();
+      await webhook(makeRequest(14, "site"), siteRes);
+      const statusRes = createWebhookResponse();
+      await webhook(makeRequest(15, "status"), statusRes);
+      assert.equal(siteRes.statusCode, 200);
+      assert.equal(statusRes.statusCode, 200);
+      assert.match(sent[0], /Visible projects: 6/);
+      assert.match(sent[0], /Published pages: 3/);
+      assert.match(sent[1], /PROJECT OVERVIEW/);
+      assert.match(sent[1], /Overall: HEALTHY/);
     } finally {
       global.fetch = originalFetch;
     }
