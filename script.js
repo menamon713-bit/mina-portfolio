@@ -117,7 +117,6 @@
       liveDemo: "الموقع المباشر",
       github: "مستودع GitHub",
       noProjects: "لا توجد مشاريع منشورة حالياً.",
-      projectsLoading: "جارٍ تحميل المشاريع...",
       projectsError: "تعذر تحميل المشاريع حالياً.",
       retry: "إعادة المحاولة",
 
@@ -242,7 +241,6 @@
       liveDemo: "Live Demo",
       github: "GitHub Repository",
       noProjects: "There are no published projects yet.",
-      projectsLoading: "Loading projects...",
       projectsError:
         "Unable to load projects. Please try again.",
       retry: "Retry",
@@ -294,7 +292,6 @@
   let projectsLoading = false;
 
   const PROJECTS_CACHE_KEY = "mash-public-projects-v1";
-  const PROJECTS_CACHE_MAX_AGE = 60 * 1000;
 
   function readCachedProjects() {
     const raw = safeStorage.get(PROJECTS_CACHE_KEY);
@@ -307,8 +304,7 @@
       if (
         !cached ||
         !Array.isArray(cached.projects) ||
-        !Number.isFinite(cached.savedAt) ||
-        Date.now() - cached.savedAt > PROJECTS_CACHE_MAX_AGE
+        !Number.isFinite(cached.savedAt)
       ) {
         return null;
       }
@@ -819,12 +815,6 @@
 
     projectsLoading = true;
 
-    if (!projectsLoaded) {
-      showProjectsStatus(
-        currentDictionary().projectsLoading
-      );
-    }
-
     try {
       const response = await fetch(
         "/api/health?resource=projects",
@@ -833,7 +823,7 @@
           headers: {
             Accept: "application/json"
           },
-          cache: "no-cache",
+          cache: "default",
           credentials: "same-origin"
         }
       );
