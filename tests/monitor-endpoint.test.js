@@ -65,7 +65,7 @@ function loadHandler(state) {
     "./_lib/uptime-monitor": {
       async runUptimeMonitor() {
         state.runs += 1;
-        return { ok: true, recovered: false };
+        return state.monitorResult || { ok: true, recovered: false };
       }
     },
     "@neondatabase/serverless": { neon() { throw new Error("unexpected DB use"); } }
@@ -103,6 +103,24 @@ test("monitor endpoint accepts the configured secret and returns monitor result"
       monitor: { ok: true, recovered: false }
     });
     assert.equal(res.headers["Cache-Control"], "no-store, max-age=0");
+    assert.equal(state.runs, 1);
+  });
+});
+
+test("monitor endpoint returns HTTP 503 when checks detect an unhealthy service", async () => {
+  await withEnv({ MONITOR_CRON_SECRET: secret }, async () => {
+    const state = { runs: 0, monitorResult: { ok: false, alertSent: true, website: { ok: false, status: 503 }, database: { ok: true } } };
+    const handler = loadHandler(state);
+    const req = {
+      method: "GET",
+      query: { resource: "monitor" },
+      headers: { authorization: "Bearer " + secret }
+    };
+    const res = makeResponse();
+    await handler(req, res);
+    assert.equal(res.statusCode, 503);
+    assert.equal(res.payload.success, false);
+    assert.equal(res.payload.monitor.ok, false);
     assert.equal(state.runs, 1);
   });
 });

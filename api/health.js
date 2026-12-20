@@ -239,7 +239,11 @@ async function handleUptimeMonitor(req, res) {
 
   try {
     const result = await runUptimeMonitor();
-    return res.status(200).json({ success: true, monitor: result });
+    const healthy = result?.ok === true;
+    return res.status(healthy ? 200 : 503).json({
+      success: healthy,
+      monitor: result
+    });
   } catch (error) {
     console.error("[health] Uptime monitor execution failed.", {
       name: error?.name || "UnknownError",

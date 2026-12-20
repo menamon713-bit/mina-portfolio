@@ -38,7 +38,10 @@ function loadMonitor(state) {
       };
     }
     if (parent && parent.filename === filename && request === "@neondatabase/serverless") {
-      return { neon() { return { async query() { return [state.databaseRow]; } }; } };
+      return { neon() { return { async query() {
+        if (state.databaseError) throw new Error("TEST_DATABASE_UNAVAILABLE");
+        return [state.databaseRow];
+      } }; } };
     }
     return originalLoad.call(this, request, parent, isMain);
   };
@@ -146,6 +149,70 @@ test("failed Telegram delivery releases the incident claim so the next run can r
     };
     try {
       await assert.rejects(run(), /MONITOR_TELEGRAM_DELIVERY_FAILED/);
+      assert.equal(state.incident, false);
+    } finally { global.fetch = originalFetch; }
+  });
+});
+
+
+test("database failure triggers a single availability alert", async () => {
+  await withEnv(env, async () => {
+    const state = { incident: false, databaseRow: healthyRow(), databaseError: true };
+    const run = loadMonitor(state);
+    const originalFetch = global.fetch;
+    let telegramSends = 0;
+    global.fetch = async (url) => {
+      if (String(url).startsWith("https://monitor-test.example/")) return okResponse(200);
+      telegramSends += 1;
+      return okResponse(200, { ok: true });
+    };
+    try {
+      const result = await run();
+      assert.equal(result.ok, false);
+      assert.equal(result.database.ok, false);
+      assert.equal(result.alertSent, true);
+      assert.equal(telegramSends, 1);
+    } finally { global.fetch = originalFetch; }
+  });
+});
+
+test("website timeout is treated as an outage and triggers an alert", async () => {
+  await withEnv(env, async () => {
+    const state = { incident: false, databaseRow: healthyRow() };
+    const run = loadMonitor(state);
+    const originalFetch = global.fetch;
+    let telegramSends = 0;
+    global.fetch = async (url) => {
+      if (String(url).startsWith("https://monitor-test.example/")) {
+        const error = new Error("simulated timeout");
+        error.name = "AbortError";
+        throw error;
+      }
+      telegramSends += 1;
+      return okResponse(200, { ok: true });
+    };
+    try {
+      const result = await run();
+      assert.equal(result.ok, false);
+      assert.equal(result.website.ok, false);
+      assert.equal(result.website.status, null);
+      assert.equal(result.alertSent, true);
+      assert.equal(telegramSends, 1);
+    } finally { global.fetch = originalFetch; }
+  });
+});
+
+test("invalid Telegram configuration does not leave a stuck incident claim", async () => {
+  await withEnv({ ...env, TELEGRAM_BOT_TOKEN: "invalid-token" }, async () => {
+    const state = { incident: false, databaseRow: healthyRow() };
+    const run = loadMonitor(state);
+    const originalFetch = global.fetch;
+    global.fetch = async (url) => {
+      if (String(url).startsWith("https://monitor-test.example/")) return okResponse(503);
+      throw new Error("Telegram should not be called with invalid config");
+    };
+    try {
+      await assert.rejects(run(), /MONITOR_TELEGRAM_CONFIG_INVALID/);
       assert.equal(state.incident, false);
     } finally { global.fetch = originalFetch; }
   });

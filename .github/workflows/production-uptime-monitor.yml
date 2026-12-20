@@ -24,10 +24,10 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "${MONITOR_CRON_SECRET}" ]]; then
-            echo "::warning::MONITOR_CRON_SECRET is not configured; uptime checks are not active."
+            echo "::error::MONITOR_CRON_SECRET is not configured; uptime checks are not active."
             echo "### Monitoring setup required" >> "$GITHUB_STEP_SUMMARY"
             echo "Add the MONITOR_CRON_SECRET repository secret and the matching Vercel Production environment variable to activate monitoring." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
+            exit 1
           fi
           curl --silent --show-error --fail-with-body --max-time 25 \
             --retry 2 --retry-delay 3 \
