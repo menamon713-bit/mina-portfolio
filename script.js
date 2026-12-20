@@ -693,6 +693,11 @@
   function renderProjects() {
     if (!projectsGrid) return;
 
+    const projectCount = $("#statProjectCount");
+    if (projectCount) {
+      projectCount.textContent = String(projectsData.length);
+    }
+
     projectsGrid.replaceChildren();
 
     if (!projectsData.length) {
