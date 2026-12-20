@@ -161,7 +161,10 @@ async function main() {
     console.log(JSON.stringify({ complete, findings: findings.length, notifications: "not_configured" }));
     return;
   }
-  const deliver = messages.slice(0, MAX_TELEGRAM_FINDINGS);
+  const additionalSummary = messages.find((message) => message.includes("ADDITIONAL FINDINGS"));
+  const deliver = messages.length > MAX_TELEGRAM_FINDINGS
+    ? [...messages.slice(0, MAX_TELEGRAM_FINDINGS - 1), ...(additionalSummary ? [additionalSummary] : [])]
+    : messages;
   for (const message of deliver) await sendTelegram(message);
   console.log(JSON.stringify({ complete, findings: findings.length, notificationsSent: deliver.length, notificationsDeferred: Math.max(0, messages.length - deliver.length) }));
 }
