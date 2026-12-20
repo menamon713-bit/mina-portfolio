@@ -1,0 +1,87 @@
+name: CYVEX Security Scanner
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cyvex-security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    name: Dependency, SAST and secret scanning
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+
+      - name: Restore finding history
+        uses: actions/cache@v4
+        with:
+          path: .cyvex-security-state
+          key: cyvex-security-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            cyvex-security-state-
+
+      - name: Audit production dependencies
+        shell: bash
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm audit --omit=dev --json > npm-audit.json || test -s npm-audit.json
+
+      - name: Static analysis with Semgrep
+        continue-on-error: true
+        shell: bash
+        run: |
+          python3 -m pip install --disable-pip-version-check semgrep
+          semgrep scan --config p/javascript --config p/nodejs --json --output semgrep.json --metrics=off || test -s semgrep.json
+
+      - name: Secret scanning with Gitleaks
+        continue-on-error: true
+        shell: bash
+        run: |
+          mkdir -p scanner-output
+          docker run --rm -v "$PWD:/repo" -v "$PWD/scanner-output:/reports" zricethezav/gitleaks:v8.24.2 detect --source=/repo --report-format=json --report-path=/reports/gitleaks.json --exit-code=0
+
+      - name: Send findings and recovery notices to Telegram
+        if: always()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_IDS: ${{ secrets.TELEGRAM_CHAT_IDS }}
+          GITHUB_RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+        run: node scripts/cyvex-security-report.js
+
+      - name: Save scan outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cyvex-security-report-${{ github.run_id }}
+          path: |
+            npm-audit.json
+            semgrep.json
+            scanner-output/gitleaks.json
+          if-no-files-found: ignore
+          retention-days: 14

@@ -1,0 +1,144 @@
+"use strict";
+const fs = require("node:fs");
+const path = require("node:path");
+const crypto = require("node:crypto");
+
+const STATE_DIR = path.join(process.cwd(), ".cyvex-security-state");
+const STATE_FILE = path.join(STATE_DIR, "findings.json");
+const MAX_FINDINGS = 40;
+
+function readJson(file) {
+  try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return null; }
+}
+function clean(value, max = 220) {
+  return String(value || "Not provided").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").replace(/https?:\/\/[^\s)]+/gi, "[URL]").slice(0, max);
+}
+function id(parts) {
+  return crypto.createHash("sha256").update(parts.join("|")).digest("hex").slice(0, 24);
+}
+function normalizeNpm(report) {
+  const out = [];
+  for (const [name, item] of Object.entries(report.vulnerabilities || {})) {
+    const advisory = Array.isArray(item.via) ? item.via.find((x) => x && typeof x === "object") : null;
+    const severity = String(item.severity || advisory?.severity || "medium").toLowerCase();
+    out.push({
+      id: id(["npm", name, advisory?.title || "", item.range || ""]),
+      scanner: "npm audit",
+      severity: ["critical", "high", "moderate", "medium", "low", "info"].includes(severity) ? severity : "medium",
+      title: clean(advisory?.title || "Vulnerable dependency"),
+      location: "package: " + clean(name, 100),
+      evidence: "Affected range: " + clean(item.range || "not specified", 120),
+      remediation: item.fixAvailable ? "Review the proposed compatible update before applying it." : "Review the advisory and upgrade to a patched compatible version."
+    });
+  }
+  return out;
+}
+function normalizeSemgrep(report) {
+  return (report.results || []).map((item) => {
+    const extra = item.extra || {};
+    const line = item.start?.line;
+    const level = String(extra.severity || "WARNING").toLowerCase();
+    return {
+      id: id(["semgrep", item.check_id || "", item.path || "", line || 0]),
+      scanner: "Semgrep SAST",
+      severity: level === "error" ? "high" : level === "warning" ? "medium" : "low",
+      title: clean(item.check_id || "Static analysis finding"),
+      location: clean(item.path || "unknown file") + (line ? ":" + line : ""),
+      evidence: clean(extra.message || "Rule matched; inspect the source location."),
+      remediation: "Review the Semgrep rule guidance and validate the finding before changing code."
+    };
+  });
+}
+function normalizeGitleaks(report) {
+  return report.map((item) => ({
+    id: id(["gitleaks", item.Fingerprint || "", item.RuleID || "", item.File || "", item.StartLine || 0]),
+    scanner: "Gitleaks",
+    severity: "high",
+    title: "Potential secret detected: " + clean(item.Description || item.RuleID || "Secret pattern"),
+    location: clean(item.File || "unknown file") + (item.StartLine ? ":" + item.StartLine : ""),
+    evidence: "Secret-like pattern matched. The matched value is withheld.",
+    remediation: "Verify privately; if real, revoke/rotate the credential and remove it from repository history."
+  }));
+}
+function buildMessages(findings, previous, context, complete) {
+  const current = Object.fromEntries(findings.map((item) => [item.id, item]));
+  const fresh = findings.filter((item) => !previous[item.id]);
+  const fixed = complete ? Object.entries(previous).filter(([key]) => !current[key]).map(([, item]) => item) : [];
+  const rank = { critical: 0, high: 1, moderate: 2, medium: 3, low: 4, info: 5 };
+  fresh.sort((a, b) => (rank[a.severity] ?? 9) - (rank[b.severity] ?? 9));
+  const messages = fresh.map((item) => [
+    "M.A.S.H CYVEX — SECURITY FINDING", "Status: NEW",
+    "Severity: " + item.severity.toUpperCase(), "Name: " + item.title,
+    "Scanner: " + item.scanner, "Location: " + item.location,
+    "Evidence: " + item.evidence, "Recommended action: " + item.remediation,
+    "Commit: " + context.sha.slice(0, 12), context.runUrl
+  ].join("\n"));
+  for (const item of fixed) messages.push([
+    "M.A.S.H CYVEX — SECURITY RECOVERY",
+    "Status: NO LONGER DETECTED (review before closing)",
+    "Previous finding: " + clean(item.title), "Severity: " + String(item.severity || "unknown").toUpperCase(),
+    "Location: " + clean(item.location), context.runUrl
+  ].join("\n"));
+  if (!complete) messages.push([
+    "M.A.S.H CYVEX — SCANNER WARNING",
+    "One or more scanners did not produce a valid report. Previous findings were retained; no issue was marked fixed.",
+    "Check the workflow logs and scan artifact.", context.runUrl
+  ].join("\n"));
+  else if (!messages.length) messages.push([
+    "M.A.S.H CYVEX — SECURITY SCAN", "Result: No new findings detected.",
+    "Known findings: " + findings.length, "Commit: " + context.sha.slice(0, 12), context.runUrl
+  ].join("\n"));
+  return { messages, current };
+}
+async function sendTelegram(message) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const rawIds = process.env.TELEGRAM_CHAT_IDS;
+  if (typeof token !== "string" || !/^\d{5,15}:[A-Za-z0-9_-]{20,}$/.test(token)) throw new Error("TELEGRAM_BOT_TOKEN is missing or invalid in GitHub Actions secrets.");
+  if (typeof rawIds !== "string") throw new Error("TELEGRAM_CHAT_IDS is missing in GitHub Actions secrets.");
+  const ids = [...new Set(rawIds.split(",").map((x) => x.trim()))];
+  if (!ids.length || ids.length > 5 || ids.some((x) => !/^-?\d{5,20}$/.test(x))) throw new Error("TELEGRAM_CHAT_IDS has an invalid format.");
+  for (const chatId of ids) {
+    const response = await fetch("https://api.telegram.org/bot" + token + "/sendMessage", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: chatId, text: message.slice(0, 3500), disable_web_page_preview: true }),
+      signal: AbortSignal.timeout(10000)
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || data?.ok !== true) throw new Error("Telegram delivery failed; response details withheld.");
+  }
+}
+async function main() {
+  const npm = readJson("npm-audit.json");
+  const semgrep = readJson("semgrep.json");
+  const gitleaks = readJson(path.join("scanner-output", "gitleaks.json"));
+  const complete = !!npm && !!npm.vulnerabilities && !!semgrep && Array.isArray(semgrep.results) && Array.isArray(gitleaks);
+  const findings = complete
+    ? [...new Map([...normalizeNpm(npm), ...normalizeSemgrep(semgrep), ...normalizeGitleaks(gitleaks)].map((x) => [x.id, x])).values()].slice(0, MAX_FINDINGS)
+    : [...new Map([
+        ...normalizeNpm(npm && npm.vulnerabilities ? npm : { vulnerabilities: {} }),
+        ...normalizeSemgrep(semgrep && Array.isArray(semgrep.results) ? semgrep : { results: [] }),
+        ...normalizeGitleaks(Array.isArray(gitleaks) ? gitleaks : [])
+      ].map((x) => [x.id, x])).values()].slice(0, MAX_FINDINGS);
+  let previous = readJson(STATE_FILE);
+  if (!previous || typeof previous !== "object" || Array.isArray(previous)) previous = {};
+  const context = {
+    sha: clean(process.env.GITHUB_SHA || "unknown", 64),
+    runUrl: clean(process.env.GITHUB_RUN_URL || "GitHub Actions run", 220)
+  };
+  const { messages, current } = buildMessages(findings, previous, context, complete);
+  const nextState = complete ? current : { ...previous, ...current };
+  fs.mkdirSync(STATE_DIR, { recursive: true });
+  fs.writeFileSync(STATE_FILE, JSON.stringify(nextState, null, 2), { mode: 0o600 });
+  if (!process.env.TELEGRAM_BOT_TOKEN || !process.env.TELEGRAM_CHAT_IDS) {
+    console.error("Telegram delivery skipped: add TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_IDS to GitHub Actions repository secrets. Scan reports remain available as artifacts.");
+    console.log(JSON.stringify({ complete, findings: findings.length, notifications: "not_configured" }));
+    return;
+  }
+  for (const message of messages) await sendTelegram(message);
+  console.log(JSON.stringify({ complete, findings: findings.length, notificationsSent: messages.length }));
+}
+if (require.main === module) main().catch((error) => {
+  console.error("[cyvex-security-report] " + clean(error.message, 220));
+  process.exitCode = 1;
+});
+module.exports = { normalizeNpm, normalizeSemgrep, normalizeGitleaks, buildMessages };
