@@ -7,9 +7,9 @@ const { claimOnce, reset } = require("./rate-limit");
 const TIMEOUT_MS = 4500;
 const UPDATE_TTL_SECONDS = 86400;
 const COMMANDS = new Set(["start", "help", "status", "site", "database", "health", "security"]);
-const TOKEN_PATTERN = /^\\d{5,15}:[A-Za-z0-9_-]{20,}$/;
+const TOKEN_PATTERN = /^\d{5,15}:[A-Za-z0-9_-]{20,}$/;
 const SECRET_PATTERN = /^[A-Za-z0-9_-]{32,256}$/;
-const CHAT_ID_PATTERN = /^-?\\d{5,20}$/;
+const CHAT_ID_PATTERN = /^-?\d{5,20}$/;
 
 function getSecurityConfigStatus() {
   const token = process.env.TELEGRAM_BOT_TOKEN;
@@ -266,7 +266,7 @@ module.exports = async function telegramWebhook(req, res) {
   }
 
   const text = typeof message.text === "string" ? message.text.trim() : "";
-  const match = text.match(/^\\/([a-zA-Z]+)(?:@[a-zA-Z0-9_]+)?(?:\\s|$)/);
+  const match = text.match(/^\/([a-zA-Z]+)(?:@[a-zA-Z0-9_]+)?(?:\s|$)/);
   if (!match) return res.status(200).json({ ok: true });
 
   const command = match[1].toLowerCase();
