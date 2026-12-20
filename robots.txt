@@ -1,3 +1,13 @@
+# Allow ChatGPT Search to discover public portfolio content.
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Disallow: /admin.html
+Disallow: /dashboard.html
+Disallow: /wp-admin/
+Disallow: /wp-login.php
+Disallow: /xmlrpc.php
 User-agent: *
 Allow: /
 Allow: /api/health
