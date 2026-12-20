@@ -4,6 +4,7 @@ const { neon } = require("@neondatabase/serverless");
 const { getClientKey } = require("./_lib/client-ip");
 const { consume } = require("./_lib/rate-limit");
 const telegramWebhook = require("./_lib/telegram-monitor");
+const { buildSitemap } = require("./_lib/sitemap");
 
 const ALLOWED_WHATSAPP_APPS = Object.freeze({
   business: "com.whatsapp.w4b",
@@ -226,9 +227,50 @@ module.exports = async function handler(req, res) {
   if (
     resource !== undefined &&
     resource !== "site-data" &&
-    resource !== "projects"
+    resource !== "projects" &&
+    resource !== "sitemap"
   ) {
     return sendError(res, 400, "Invalid resource.");
+  }
+
+  if (resource === "sitemap") {
+    const databaseUrl = getDatabaseUrl();
+
+    if (!databaseUrl) {
+      return sendError(res, 503, "Sitemap is temporarily unavailable.");
+    }
+
+    try {
+      const sql = neon(databaseUrl);
+      const pages = await sql`
+        SELECT
+          pages.slug,
+          pages.updated_at,
+          seo.canonical_url
+        FROM public.site_pages AS pages
+        LEFT JOIN public.site_seo AS seo
+          ON seo.page_slug = pages.slug
+        WHERE pages.is_published IS TRUE
+        ORDER BY pages.slug ASC
+      `;
+
+      const sitemap = buildSitemap(pages);
+
+      res.setHeader("Content-Type", "application/xml; charset=utf-8");
+      res.setHeader(
+        "Cache-Control",
+        "public, max-age=300, s-maxage=300, stale-while-revalidate=3600"
+      );
+
+      return res.status(200).send(sitemap);
+    } catch (error) {
+      console.error("[health] Sitemap query failed.", {
+        name: error?.name || "UnknownError",
+        code: error?.code || "NO_CODE"
+      });
+
+      return sendError(res, 503, "Sitemap is temporarily unavailable.");
+    }
   }
 
   if (resource === "site-data" || resource === "projects") {

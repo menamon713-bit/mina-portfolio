@@ -43,6 +43,15 @@
       ]
     },
     {
+      "source": "/(admin|dashboard)\\.html",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        }
+      ]
+    },
+    {
       "source": "/",
       "headers": [
         {
@@ -71,6 +80,10 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/health?resource=sitemap"
+    },
     {
       "source": "/api/telegram/webhook",
       "destination": "/api/health?telegram=webhook"
