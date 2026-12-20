@@ -111,20 +111,19 @@
     return typeof value === "string" ? value.trim() : "";
   }
 
-  function safeLocalImageUrl(value) {
+  function safeProfileImageUrl(value) {
     const rawUrl = textValue(value);
 
     if (!rawUrl || rawUrl.length > 2000) return "";
 
     try {
       const url = new URL(rawUrl, window.location.origin);
+      const isSameOrigin = url.origin === window.location.origin;
+      const isAllowedProtocol =
+        (isSameOrigin && ["https:", "http:"].includes(url.protocol)) ||
+        (!isSameOrigin && url.protocol === "https:");
 
-      if (
-        (url.protocol !== "https:" && url.protocol !== "http:") ||
-        url.origin !== window.location.origin ||
-        url.username ||
-        url.password
-      ) {
+      if (!isAllowedProtocol || url.username || url.password) {
         return "";
       }
 
@@ -163,7 +162,7 @@
     const name = textValue(profile.full_name);
     const role = textValue(profile.job_title);
     const bio = textValue(profile.short_bio);
-    const imageUrl = safeLocalImageUrl(profile.profile_image);
+    const imageUrl = safeProfileImageUrl(profile.profile_image);
 
     const about = getLocalizedAbout(
       profile.about,

@@ -3,6 +3,7 @@ name: Security regression tests
 on:
   push:
     branches:
+      - main
       - security-audit
   pull_request:
     branches:
