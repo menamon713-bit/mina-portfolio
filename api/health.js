@@ -1,7 +1,6 @@
 "use strict";
 
 const { neon } = require("@neondatabase/serverless");
-const { adminQuery } = require("./_lib/admin-db");
 const { getClientKey } = require("./_lib/client-ip");
 const { consume } = require("./_lib/rate-limit");
 const telegramWebhook = require("./_lib/telegram-monitor");
@@ -56,12 +55,14 @@ function getDatabaseUrl() {
 }
 
 async function isMaintenanceEnabled(sql) {
-  const rows = await adminQuery(sql, sql`
+  // The public runtime role is granted SELECT access to this single setting
+  // through a narrowly scoped RLS policy. Do not mint an admin RLS token here.
+  const rows = await sql`
     SELECT setting_value
     FROM public.site_settings
     WHERE setting_key = 'maintenance_mode'
     LIMIT 1
-  `);
+  `;
 
   return rows[0]?.setting_value === true;
 }
