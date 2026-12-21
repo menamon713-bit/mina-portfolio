@@ -7,6 +7,7 @@
   const SITE_NAME = "M.A.S.H CYVEX";
   const MAX_CONTENT_LENGTH = 30000;
   const SLUG_PATTERN = /^[a-zA-Z0-9_-]{1,100}$/;
+  const SECTION_SLUGS = new Set(["home", "about", "skills", "projects", "contact"]);
 
   let pages = [];
   let seoEntries = [];
@@ -508,6 +509,22 @@
     const match = path.match(/^\/([^/]+)$/);
 
     if (!match || !SLUG_PATTERN.test(match[1])) {
+      return "";
+    }
+
+    const slug = match[1].toLowerCase();
+
+    // Main portfolio sections are not CMS pages. Treat /about, /skills,
+    // /projects, /contact and /home as aliases for their homepage anchors.
+    if (SECTION_SLUGS.has(slug)) {
+      const nextUrl = `/#${encodeURIComponent(slug)}`;
+      history.replaceState(null, "", nextUrl);
+      requestAnimationFrame(() => {
+        document.getElementById(slug)?.scrollIntoView({
+          behavior: "auto",
+          block: "start"
+        });
+      });
       return "";
     }
 
