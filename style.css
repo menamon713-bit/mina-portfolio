@@ -2261,30 +2261,42 @@ body > .language-btn {
 ========================================= */
 .cyvex-chat-launcher {
   position: fixed;
-  inset-inline-end: 18px;
-  bottom: 18px;
+  inset-inline-end: 12px;
+  bottom: 8px;
   z-index: 1100;
-  width: 58px;
-  height: 58px;
+  width: 112px;
+  height: 250px;
   display: grid;
-  place-items: center;
+  place-items: end center;
+  padding: 0;
   color: #fff;
-  background: #3268e8;
-  border: 1px solid rgba(255,255,255,.2);
-  border-radius: 50%;
-  box-shadow: 0 8px 28px rgba(50,104,232,.35);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
   cursor: pointer;
-  font-size: 25px;
-  transition: transform .2s, background .2s;
+  transition: transform .22s ease, filter .22s ease;
 }
-.cyvex-chat-launcher:hover { transform: translateY(-3px); background: #2454c7; }
+.cyvex-chat-robot {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom center;
+  filter: drop-shadow(0 0 15px rgba(45,125,255,.34));
+  pointer-events: none;
+}
+.cyvex-chat-launcher:hover {
+  transform: translateY(-5px) scale(1.025);
+  filter: brightness(1.12);
+}
 .cyvex-chat-launcher:focus-visible,
 .cyvex-chat-panel button:focus-visible,
 .cyvex-chat-panel input:focus-visible { outline: 3px solid #80a7ff; outline-offset: 3px; }
 .cyvex-chat-panel {
   position: fixed;
   inset-inline-end: 18px;
-  bottom: 88px;
+  bottom: 246px;
   z-index: 1101;
   width: min(390px, calc(100vw - 28px));
   height: min(590px, calc(100dvh - 120px));
@@ -2367,10 +2379,15 @@ body > .language-btn {
 .cyvex-chat-form button:disabled { opacity: .55; cursor: not-allowed; }
 @media (max-width: 480px) {
   .cyvex-chat-panel {
-    inset-inline: 10px; bottom: 84px; width: auto;
-    height: min(590px, calc(100dvh - 104px)); border-radius: 17px;
+    inset-inline: 10px; bottom: 158px; width: auto;
+    height: min(590px, calc(100dvh - 178px)); border-radius: 17px;
   }
-  .cyvex-chat-launcher { inset-inline-end: 14px; bottom: 14px; }
+  .cyvex-chat-launcher {
+    inset-inline-end: 8px;
+    bottom: 4px;
+    width: 78px;
+    height: 158px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .cyvex-chat-launcher { transition: none; }
