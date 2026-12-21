@@ -1721,7 +1721,13 @@
       if (text !== undefined) n.textContent = text;
       return n;
     };
-    const launcher = el("button","cyvex-chat-launcher","✦");
+    const launcher = el("button","cyvex-chat-launcher");
+    const robotImage = el("img","cyvex-chat-robot");
+    robotImage.src = "/assets/cyvex-assistant.svg?v=1";
+    robotImage.alt = "";
+    robotImage.setAttribute("aria-hidden","true");
+    robotImage.decoding = "async";
+    launcher.appendChild(robotImage);
     launcher.type = "button"; launcher.id = "cyvexChatLauncher";
     launcher.setAttribute("aria-controls","cyvexChatPanel");
     launcher.setAttribute("aria-expanded","false");
@@ -1731,7 +1737,7 @@
     panel.setAttribute("aria-labelledby","cyvexChatTitle");
     const head = el("header","cyvex-chat-head");
     const brand = el("div","cyvex-chat-brand");
-    const avatar = el("span","cyvex-chat-avatar","✦");
+    const avatar = el("span","cyvex-chat-avatar","🤖");
     avatar.setAttribute("aria-hidden","true");
     const brandText = el("div");
     const title = el("strong"); title.id = "cyvexChatTitle";
