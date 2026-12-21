@@ -2299,7 +2299,7 @@ body > .language-btn {
   bottom: 246px;
   z-index: 1101;
   width: min(390px, calc(100vw - 28px));
-  height: min(590px, calc(100dvh - 120px));
+  height: min(560px, calc(100dvh - 290px));
   display: flex;
   flex-direction: column;
   overflow: hidden;
