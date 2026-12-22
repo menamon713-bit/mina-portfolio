@@ -1,26 +1,15 @@
-# Allow ChatGPT Search to discover public portfolio content.
-User-agent: OAI-SearchBot
-Allow: /
-Disallow: /api/
-Disallow: /admin/
-Disallow: /admin.html
-Disallow: /dashboard.html
-Disallow: /wp-admin/
-Disallow: /wp-login.php
-Disallow: /xmlrpc.php
+# Public portfolio pages may be crawled.
 User-agent: *
 Allow: /
-Allow: /api/health
-
-# Block WordPress paths (not used by this website)
-Disallow: /wp-admin/
-Disallow: /wp-login.php
-Disallow: /xmlrpc.php
-
-# Block private or internal paths
 Disallow: /api/
 Disallow: /admin/
 Disallow: /admin.html
 Disallow: /dashboard.html
 
+# Block unused WordPress paths.
+Disallow: /wp-admin/
+Disallow: /wp-login.php
+Disallow: /xmlrpc.php
+
+# XML sitemap for canonical public pages.
 Sitemap: https://mina-portfolio-pied.vercel.app/sitemap.xml
