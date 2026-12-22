@@ -172,6 +172,185 @@ async function getProjects(sql) {
   `;
 }
 
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[character]);
+}
+
+function renderPrivacyContent(rawContent, pageTitle) {
+  const lines = String(rawContent || "").replace(/\\r/g, "").split("\\n");
+  const blocks = [];
+  let paragraph = [];
+  let list = [];
+
+  const flushParagraph = () => {
+    if (!paragraph.length) return;
+    const value = paragraph.join(" ").trim();
+    if (value && value !== pageTitle) {
+      const heading = value.length <= 80 &&
+        !/[.!؟:؛]$/.test(value) &&
+        !/[،,]/.test(value);
+      blocks.push(heading
+        ? "<h2>" + escapeHtml(value) + "</h2>"
+        : "<p>" + escapeHtml(value) + "</p>");
+    }
+    paragraph = [];
+  };
+
+  const flushList = () => {
+    if (!list.length) return;
+    blocks.push("<ul>" + list.map((item) =>
+      "<li>" + escapeHtml(item) + "</li>"
+    ).join("") + "</ul>");
+    list = [];
+  };
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) {
+      flushParagraph();
+      flushList();
+      continue;
+    }
+
+    const bullet = line.match(/^[-*]\\s+(.+)$/);
+    if (bullet) {
+      flushParagraph();
+      list.push(bullet[1]);
+      continue;
+    }
+
+    flushList();
+    paragraph.push(line);
+  }
+
+  flushParagraph();
+  flushList();
+  return blocks.join("\\n");
+}
+
+async function handlePrivacyPolicy(sql, req, res) {
+  try {
+    const rows = await sql`
+      SELECT
+        page.title_ar,
+        page.title_en,
+        page.content_ar,
+        page.content_en,
+        page.updated_at,
+        seo.title_ar AS seo_title_ar,
+        seo.title_en AS seo_title_en,
+        seo.description_ar,
+        seo.description_en,
+        seo.canonical_url
+      FROM public.site_pages AS page
+      LEFT JOIN public.site_seo AS seo
+        ON seo.page_slug = page.slug
+      WHERE page.slug = 'privacy-policy'
+        AND page.is_published IS TRUE
+      LIMIT 1
+    `;
+
+    const page = rows[0];
+    if (!page) {
+      res.setHeader("X-Robots-Tag", "noindex, nofollow");
+      res.setHeader("Content-Type", "text/plain; charset=utf-8");
+      return res.status(404).send("Privacy policy not found.");
+    }
+
+    const english = req.query?.lang === "en";
+    const pageTitle = String(english ? page.title_en : page.title_ar);
+    const title = String(
+      english
+        ? (page.seo_title_en || page.title_en)
+        : (page.seo_title_ar || page.title_ar)
+    );
+    const description = String(
+      english
+        ? (page.description_en || page.title_en)
+        : (page.description_ar || page.title_ar)
+    );
+    const canonical = "https://mina-portfolio-pied.vercel.app/privacy-policy";
+    const direction = english ? "ltr" : "rtl";
+    const language = english ? "en" : "ar";
+    const switchUrl = english ? "/privacy-policy" : "/privacy-policy?lang=en";
+    const switchLabel = english ? "العربية" : "English";
+    const homeLabel = english ? "Back to Home" : "العودة للرئيسية";
+
+    const structuredData = JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "PrivacyPolicy",
+      name: title,
+      url: canonical,
+      inLanguage: language,
+      dateModified: page.updated_at
+        ? new Date(page.updated_at).toISOString()
+        : undefined
+    }).replace(/</g, "\\\\u003c");
+
+    const html = `<!doctype html>
+<html lang="${language}" dir="${direction}" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${escapeHtml(title)}</title>
+  <meta name="description" content="${escapeHtml(description)}">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="${canonical}">
+  <link rel="stylesheet" href="/style.css?v=19">
+  <meta name="theme-color" content="#070b14">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="M.A.S.H CYVEX">
+  <meta property="og:title" content="${escapeHtml(title)}">
+  <meta property="og:description" content="${escapeHtml(description)}">
+  <meta property="og:url" content="${canonical}">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="${escapeHtml(title)}">
+  <meta name="twitter:description" content="${escapeHtml(description)}">
+  <script type="application/ld+json">${structuredData}</script>
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="topbar-logo">M.A.S.H <span>CYVEX</span></a>
+    <a href="${switchUrl}" class="language-btn">${switchLabel}</a>
+  </header>
+  <main class="public-page-container" dir="${direction}">
+    <header class="public-page-header">
+      <span class="public-page-kicker">M.A.S.H CYVEX</span>
+      <h1 class="public-page-title">${escapeHtml(title)}</h1>
+    </header>
+    <article class="public-page-content">
+      ${renderPrivacyContent(english ? page.content_en : page.content_ar, pageTitle)}
+    </article>
+    <footer class="public-page-footer">
+      <a href="/" class="public-page-back">${homeLabel}</a>
+    </footer>
+  </main>
+</body>
+</html>`;
+
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.setHeader("X-Robots-Tag", "index, follow");
+    res.setHeader(
+      "Cache-Control",
+      "public, max-age=60, s-maxage=300, stale-while-revalidate=3600"
+    );
+    return res.status(200).send(html);
+  } catch (error) {
+    console.error("[health] Privacy policy rendering failed.", {
+      name: error?.name || "UnknownError",
+      code: error?.code || "NO_CODE"
+    });
+    return sendError(res, 503, "Privacy policy is temporarily unavailable.");
+  }
+}
+
 function handleWhatsApp(req, res) {
   const app = req.query?.app;
 
@@ -286,7 +465,8 @@ module.exports = async function handler(req, res) {
     resource !== undefined &&
     resource !== "site-data" &&
     resource !== "projects" &&
-    resource !== "sitemap"
+    resource !== "sitemap" &&
+    resource !== "privacy-policy"
   ) {
     return sendError(res, 400, "Invalid resource.");
   }
@@ -328,6 +508,25 @@ module.exports = async function handler(req, res) {
       });
 
       return sendError(res, 503, "Sitemap is temporarily unavailable.");
+    }
+  }
+
+  if (resource === "privacy-policy") {
+    const databaseUrl = getDatabaseUrl();
+
+    if (!databaseUrl) {
+      return sendError(res, 503, "Privacy policy is temporarily unavailable.");
+    }
+
+    try {
+      const sql = neon(databaseUrl);
+      return await handlePrivacyPolicy(sql, req, res);
+    } catch (error) {
+      console.error("[health] Privacy policy database request failed.", {
+        name: error?.name || "UnknownError",
+        code: error?.code || "NO_CODE"
+      });
+      return sendError(res, 503, "Privacy policy is temporarily unavailable.");
     }
   }
 
