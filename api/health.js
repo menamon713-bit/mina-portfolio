@@ -184,7 +184,7 @@ function escapeHtml(value) {
 }
 
 function renderPrivacyContent(rawContent, pageTitle) {
-  const lines = String(rawContent || "").replace(/\\r/g, "").split("\\n");
+  const lines = String(rawContent || "").replace(/\r/g, "").split("\n");
   const blocks = [];
   let paragraph = [];
   let list = [];
@@ -219,7 +219,7 @@ function renderPrivacyContent(rawContent, pageTitle) {
       continue;
     }
 
-    const bullet = line.match(/^[-*]\\s+(.+)$/);
+    const bullet = line.match(/^[-*]\s+(.+)$/);
     if (bullet) {
       flushParagraph();
       list.push(bullet[1]);
@@ -232,7 +232,7 @@ function renderPrivacyContent(rawContent, pageTitle) {
 
   flushParagraph();
   flushList();
-  return blocks.join("\\n");
+  return blocks.join("\n");
 }
 
 async function handlePrivacyPolicy(sql, req, res) {
