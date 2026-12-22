@@ -89,6 +89,10 @@
       "destination": "/api/health?telegram=webhook"
     },
     {
+      "source": "/privacy-policy",
+      "destination": "/api/privacy-policy"
+    },
+    {
       "source": "/:slug",
       "destination": "/"
     }
