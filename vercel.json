@@ -90,7 +90,7 @@
     },
     {
       "source": "/privacy-policy",
-      "destination": "/api/privacy-policy"
+      "destination": "/api/health?resource=privacy-policy"
     },
     {
       "source": "/:slug",
