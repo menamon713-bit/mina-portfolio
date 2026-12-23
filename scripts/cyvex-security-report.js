@@ -249,6 +249,10 @@ async function main() {
   if (!process.env.TELEGRAM_BOT_TOKEN || !process.env.TELEGRAM_CHAT_IDS) {
     console.error("Telegram delivery skipped: add TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_IDS to GitHub Actions repository secrets. Scan reports remain available as artifacts.");
     console.log(JSON.stringify({ complete, findings: findings.length, notifications: "not_configured" }));
+    // Fork pull requests do not receive repository secrets by design.
+    if (process.env.GITHUB_EVENT_NAME !== "pull_request") {
+      process.exitCode = 1;
+    }
     return;
   }
   const deliver = limitMessages(messages, process.env.GITHUB_RUN_URL || "");
