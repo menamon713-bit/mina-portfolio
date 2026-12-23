@@ -73,6 +73,32 @@ jobs:
           mkdir -p scanner-output
           docker run --rm -v "$PWD:/repo" -v "$PWD/scanner-output:/reports" zricethezav/gitleaks:v8.24.2 detect --source=/repo --report-format=json --report-path=/reports/gitleaks.json --exit-code=0
 
+      - name: Validate all scanner reports
+        if: always()
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const checks = [
+            ['npm-audit.json', value => value && typeof value.vulnerabilities === 'object' && value.vulnerabilities !== null],
+            ['osv.json', value => value && Array.isArray(value.results)],
+            ['semgrep.json', value => value && Array.isArray(value.results)],
+            ['scanner-output/gitleaks.json', value => Array.isArray(value)]
+          ];
+          let failed = false;
+          for (const [file, validate] of checks) {
+            try {
+              const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+              if (!validate(parsed)) throw new Error('unexpected JSON structure');
+              console.log('VALID:', file);
+            } catch (error) {
+              failed = true;
+              console.error('INVALID OR MISSING:', file, '-', error.message);
+            }
+          }
+          if (failed) process.exitCode = 1;
+          NODE
+
       - name: Send findings and recovery notices to Telegram
         if: always()
         env:
