@@ -1,0 +1,36 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const config = require("../vercel.json");
+
+test("API responses are not cached or indexed by search engines", () => {
+  const apiRule = config.headers.find(
+    rule => rule.source === "/api/(.*)"
+  );
+
+  assert.ok(apiRule, "missing API security header rule");
+
+  const headers = Object.fromEntries(
+    apiRule.headers.map(header => [header.key.toLowerCase(), header.value])
+  );
+
+  assert.match(headers["cache-control"], /no-store/i);
+  assert.match(headers["cache-control"], /must-revalidate/i);
+  assert.match(headers["x-robots-tag"], /noindex/i);
+  assert.match(headers["x-content-type-options"], /nosniff/i);
+});
+
+test("admin pages are excluded from indexing", () => {
+  for (const source of ["/admin.html", "/dashboard.html"]) {
+    const rule = config.headers.find(item => item.source === source);
+    assert.ok(rule, `missing security header rule for ${source}`);
+
+    const robots = rule.headers.find(
+      header => header.key.toLowerCase() === "x-robots-tag"
+    );
+
+    assert.ok(robots);
+    assert.match(robots.value, /noindex/i);
+  }
+});
