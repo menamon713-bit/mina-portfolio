@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { normalizeOSV, normalizeGitleaks, normalizeRunUrl, buildMessages } = require("../scripts/cyvex-security-report");
+const { normalizeOSV, normalizeGitleaks, normalizeRunUrl, isValidNpmAudit, buildMessages } = require("../scripts/cyvex-security-report");
 
 test("workflow links are preserved only for valid GitHub Actions run URLs", () => {
   const valid = "https://github.com/example/project/actions/runs/123456";
@@ -13,6 +13,21 @@ test("workflow links are preserved only for valid GitHub Actions run URLs", () =
   assert.equal(normalizeRunUrl("https://github.com/example/project/actions/runs/123456?redirect=evil"), "GitHub Actions run");
   assert.equal(normalizeRunUrl("javascript:alert(1)"), "GitHub Actions run");
   assert.equal(normalizeRunUrl("not a URL"), "GitHub Actions run");
+});
+
+test("npm audit report validation rejects malformed vulnerability structures", () => {
+  assert.equal(isValidNpmAudit({ vulnerabilities: {} }), true);
+  assert.equal(isValidNpmAudit({ vulnerabilities: [] }), false);
+  assert.equal(isValidNpmAudit({ vulnerabilities: { "bad-package": null } }), false);
+  assert.equal(isValidNpmAudit({
+    vulnerabilities: {
+      "example-package": {
+        via: [{ title: "Example advisory" }],
+        severity: "high",
+        range: "<2.0.0"
+      }
+    }
+  }), true);
 });
 
 test("OSV advisories are normalized with package, version, aliases, and severity", () => {
