@@ -50,6 +50,7 @@ function isValidNpmAudit(report) {
 }
 function isValidSemgrepReport(report) {
   return isRecord(report) &&
+    !report.error &&
     Array.isArray(report.results) &&
     report.results.every((item) =>
       isRecord(item) &&
@@ -62,6 +63,7 @@ function isValidSemgrepReport(report) {
 }
 function isValidOSVReport(report) {
   return isRecord(report) &&
+    !report.error &&
     Array.isArray(report.results) &&
     report.results.every((result) =>
       isRecord(result) &&
