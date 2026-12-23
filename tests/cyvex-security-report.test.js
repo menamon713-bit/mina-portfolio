@@ -56,8 +56,10 @@ test("scanner report validators reject incomplete finding records", () => {
   assert.equal(isValidSemgrepReport({ results: [null] }), false);
   assert.equal(isValidSemgrepReport({ results: [{ check_id: "rule", path: "a.js", extra: {} }], errors: [] }), true);
   assert.equal(isValidSemgrepReport({ results: [], errors: [{ message: "parse failure" }] }), false);
+  assert.equal(isValidSemgrepReport({ error: "scanner failed", results: [] }), false);
 
   assert.equal(isValidOSVReport({ results: [] }), true);
+  assert.equal(isValidOSVReport({ error: "scanner failed", results: [] }), false);
   assert.equal(isValidOSVReport({ results: [{ packages: [{}] }] }), false);
   assert.equal(isValidOSVReport({ results: [{ packages: [{ package: {}, vulnerabilities: [] }] }] }), true);
 
