@@ -147,6 +147,24 @@ function buildMessages(findings, previous, context, complete) {
   ].join("\n"));
   return { messages, current };
 }
+function limitMessages(messages, runUrl, max = MAX_TELEGRAM_FINDINGS) {
+  const warning = messages.find((message) => message.includes("SCANNER WARNING"));
+  const reportMessages = messages.filter((message) => message !== warning);
+  if (messages.length <= max) return messages;
+
+  const reserveSlots = warning ? 2 : 1;
+  const visibleMessages = reportMessages.slice(0, max - reserveSlots);
+  const omittedCount = reportMessages.length - visibleMessages.length;
+  const summaryMessage = [
+    "M.A.S.H CYVEX — ADDITIONAL NOTIFICATIONS",
+    "Additional notifications omitted from Telegram: " + omittedCount,
+    "The complete finding set is retained in the workflow artifact.",
+    normalizeRunUrl(runUrl)
+  ].join("\n");
+
+  return [...visibleMessages, summaryMessage, ...(warning ? [warning] : [])];
+}
+
 async function sendTelegram(message) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const rawIds = process.env.TELEGRAM_CHAT_IDS;
@@ -193,20 +211,7 @@ async function main() {
     console.log(JSON.stringify({ complete, findings: findings.length, notifications: "not_configured" }));
     return;
   }
-  const scannerWarning = messages.find((message) => message.includes("SCANNER WARNING"));
-  const reportMessages = messages.filter((message) => message !== scannerWarning);
-  const reserveSlots = scannerWarning ? 2 : 1;
-  const visibleMessages = reportMessages.slice(0, MAX_TELEGRAM_FINDINGS - reserveSlots);
-  const omittedCount = reportMessages.length - visibleMessages.length;
-  const summaryMessage = omittedCount > 0 ? [
-    "M.A.S.H CYVEX — ADDITIONAL NOTIFICATIONS",
-    "Additional notifications omitted from Telegram: " + omittedCount,
-    "The complete finding set is retained in the workflow artifact.",
-    normalizeRunUrl(process.env.GITHUB_RUN_URL || "")
-  ].join("\n") : null;
-  const deliver = omittedCount > 0
-    ? [...visibleMessages, summaryMessage, ...(scannerWarning ? [scannerWarning] : [])]
-    : messages;
+  const deliver = limitMessages(messages, process.env.GITHUB_RUN_URL || "");
   for (const message of deliver) await sendTelegram(message);
   console.log(JSON.stringify({ complete, findings: findings.length, notificationsSent: deliver.length, notificationsDeferred: Math.max(0, messages.length - deliver.length) }));
 }
@@ -214,4 +219,4 @@ if (require.main === module) main().catch((error) => {
   console.error("[cyvex-security-report] " + clean(error.message, 220));
   process.exitCode = 1;
 });
-module.exports = { normalizeNpm, normalizeSemgrep, normalizeOSV, normalizeGitleaks, normalizeRunUrl, isValidNpmAudit, buildMessages };
+module.exports = { normalizeNpm, normalizeSemgrep, normalizeOSV, normalizeGitleaks, normalizeRunUrl, isValidNpmAudit, buildMessages, limitMessages };
