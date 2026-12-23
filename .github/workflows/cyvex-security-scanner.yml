@@ -47,6 +47,12 @@ jobs:
           restore-keys: |
             cyvex-security-state-
 
+      - name: Prepare clean scanner output paths
+        shell: bash
+        run: |
+          rm -f npm-audit.json osv.json semgrep.json scanner-output/gitleaks.json
+          mkdir -p scanner-output
+
       - name: Audit production dependencies
         shell: bash
         run: |
@@ -80,7 +86,7 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
           const checks = [
-            ['npm-audit.json', value => value && value.vulnerabilities && typeof value.vulnerabilities === 'object' && !Array.isArray(value.vulnerabilities) && Object.values(value.vulnerabilities).every(item => item && typeof item === 'object' && !Array.isArray(item) && Array.isArray(item.via) && typeof item.severity === 'string' && typeof item.range === 'string')],
+            ['npm-audit.json', value => value && !value.error && value.vulnerabilities && typeof value.vulnerabilities === 'object' && !Array.isArray(value.vulnerabilities) && Object.values(value.vulnerabilities).every(item => item && typeof item === 'object' && !Array.isArray(item) && Array.isArray(item.via) && typeof item.severity === 'string' && typeof item.range === 'string')],
             ['osv.json', value => value && Array.isArray(value.results)],
             ['semgrep.json', value => value && Array.isArray(value.results)],
             ['scanner-output/gitleaks.json', value => Array.isArray(value)]
