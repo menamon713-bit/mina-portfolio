@@ -87,9 +87,9 @@ jobs:
           const fs = require('node:fs');
           const checks = [
             ['npm-audit.json', value => value && !value.error && value.vulnerabilities && typeof value.vulnerabilities === 'object' && !Array.isArray(value.vulnerabilities) && Object.values(value.vulnerabilities).every(item => item && typeof item === 'object' && !Array.isArray(item) && Array.isArray(item.via) && typeof item.severity === 'string' && typeof item.range === 'string')],
-            ['osv.json', value => value && Array.isArray(value.results) && (!Object.hasOwn(value, 'errors') || (Array.isArray(value.errors) && value.errors.length === 0))],
-            ['semgrep.json', value => value && Array.isArray(value.results) && (!Object.hasOwn(value, 'errors') || (Array.isArray(value.errors) && value.errors.length === 0))],
-            ['scanner-output/gitleaks.json', value => Array.isArray(value)]
+            ['osv.json', value => value && Array.isArray(value.results) && value.results.every(result => result && typeof result === 'object' && !Array.isArray(result) && Array.isArray(result.packages) && result.packages.every(pkg => pkg && typeof pkg === 'object' && !Array.isArray(pkg) && pkg.package && typeof pkg.package === 'object' && !Array.isArray(pkg.package) && Array.isArray(pkg.vulnerabilities)) && (!Object.hasOwn(value, 'errors') || (Array.isArray(value.errors) && value.errors.length === 0))],
+            ['semgrep.json', value => value && Array.isArray(value.results) && value.results.every(item => item && typeof item === 'object' && !Array.isArray(item) && typeof item.check_id === 'string' && typeof item.path === 'string' && item.extra && typeof item.extra === 'object' && !Array.isArray(item.extra)) && (!Object.hasOwn(value, 'errors') || (Array.isArray(value.errors) && value.errors.length === 0))],
+            ['scanner-output/gitleaks.json', value => Array.isArray(value) && value.every(item => item && typeof item === 'object' && !Array.isArray(item) && typeof item.Fingerprint === 'string' && typeof item.RuleID === 'string' && typeof item.File === 'string')]
           ];
           let failed = false;
           for (const [file, validate] of checks) {
