@@ -39,6 +39,7 @@ function isRecord(value) {
 }
 function isValidNpmAudit(report) {
   return isRecord(report) &&
+    !report.error &&
     isRecord(report.vulnerabilities) &&
     Object.values(report.vulnerabilities).every((item) =>
       isRecord(item) &&
@@ -213,7 +214,13 @@ async function main() {
   }
   const deliver = limitMessages(messages, process.env.GITHUB_RUN_URL || "");
   for (const message of deliver) await sendTelegram(message);
-  console.log(JSON.stringify({ complete, findings: findings.length, notificationsSent: deliver.length, notificationsDeferred: Math.max(0, messages.length - deliver.length) }));
+  const summaryIncluded = deliver.some((message) => message.includes("ADDITIONAL NOTIFICATIONS"));
+  console.log(JSON.stringify({
+    complete,
+    findings: findings.length,
+    notificationsSent: deliver.length,
+    notificationsDeferred: Math.max(0, messages.length - deliver.length + (summaryIncluded ? 1 : 0))
+  }));
 }
 if (require.main === module) main().catch((error) => {
   console.error("[cyvex-security-report] " + clean(error.message, 220));
