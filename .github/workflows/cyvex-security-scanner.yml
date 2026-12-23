@@ -80,7 +80,7 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
           const checks = [
-            ['npm-audit.json', value => value && typeof value.vulnerabilities === 'object' && value.vulnerabilities !== null],
+            ['npm-audit.json', value => value && value.vulnerabilities && typeof value.vulnerabilities === 'object' && !Array.isArray(value.vulnerabilities) && Object.values(value.vulnerabilities).every(item => item && typeof item === 'object' && !Array.isArray(item) && Array.isArray(item.via) && typeof item.severity === 'string' && typeof item.range === 'string')],
             ['osv.json', value => value && Array.isArray(value.results)],
             ['semgrep.json', value => value && Array.isArray(value.results)],
             ['scanner-output/gitleaks.json', value => Array.isArray(value)]
