@@ -243,9 +243,12 @@ module.exports = async function telegramWebhook(req, res) {
   }
 
   const supplied = req.headers["x-telegram-bot-api-secret-token"];
-  if (typeof supplied !== "string" ||
-      supplied.length !== config.secret.length ||
-      !crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(config.secret))) {
+  const suppliedBuffer = typeof supplied === "string"
+    ? Buffer.from(supplied, "utf8")
+    : Buffer.alloc(0);
+  const expectedBuffer = Buffer.from(config.secret, "utf8");
+  if (suppliedBuffer.length !== expectedBuffer.length ||
+      !crypto.timingSafeEqual(suppliedBuffer, expectedBuffer)) {
     return res.status(403).json({ error: "Forbidden." });
   }
 
