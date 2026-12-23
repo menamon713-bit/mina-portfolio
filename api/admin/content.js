@@ -489,7 +489,25 @@ module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
 
-  const allowedMethods = ["GET", "POST", "PATCH", "DELETE", "PUT"];
+  const requestedResource = req.query?.resource;
+  const resource = requestedResource === undefined || requestedResource === ""
+    ? "content"
+    : requestedResource;
+  const methodsByResource = {
+    content: ["GET", "POST", "PATCH", "DELETE"],
+    seo: ["GET", "POST", "DELETE"],
+    settings: ["GET", "PUT"],
+    "audit-logs": ["GET"]
+  };
+
+  if (
+    typeof resource !== "string" ||
+    !Object.prototype.hasOwnProperty.call(methodsByResource, resource)
+  ) {
+    return sendError(res, 400, "Invalid resource.");
+  }
+
+  const allowedMethods = methodsByResource[resource];
 
   if (!allowedMethods.includes(req.method)) {
     res.setHeader("Allow", allowedMethods.join(", "));
@@ -518,7 +536,6 @@ module.exports = async function handler(req, res) {
 
   try {
     const sql = neon(databaseUrl);
-    const resource = req.query?.resource;
 
     if (resource === "seo") {
       return await handleSeo(sql, req, res);
