@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { normalizeOSV, normalizeGitleaks, normalizeRunUrl, isValidNpmAudit, buildMessages } = require("../scripts/cyvex-security-report");
+const { normalizeOSV, normalizeGitleaks, normalizeRunUrl, isValidNpmAudit, buildMessages, limitMessages } = require("../scripts/cyvex-security-report");
 
 test("workflow links are preserved only for valid GitHub Actions run URLs", () => {
   const valid = "https://github.com/example/project/actions/runs/123456";
@@ -28,6 +28,22 @@ test("npm audit report validation rejects malformed vulnerability structures", (
       }
     }
   }), true);
+});
+
+test("Telegram notification cap preserves a scanner warning and reports every omitted message", () => {
+  const messages = Array.from({ length: 45 }, (_, index) => "finding-" + index);
+  messages.push("M.A.S.H CYVEX — SCANNER WARNING");
+  const limited = limitMessages(messages, "https://github.com/example/project/actions/runs/123456");
+  assert.equal(limited.length, 40);
+  assert.equal(limited.at(-1), "M.A.S.H CYVEX — SCANNER WARNING");
+  assert.match(limited.at(-2), /Additional notifications omitted from Telegram: 7/);
+});
+
+test("Telegram notification cap reports omitted recovery messages even without scanner warnings", () => {
+  const messages = Array.from({ length: 45 }, (_, index) => "recovery-" + index);
+  const limited = limitMessages(messages, "https://github.com/example/project/actions/runs/123456");
+  assert.equal(limited.length, 40);
+  assert.match(limited.at(-1), /Additional notifications omitted from Telegram: 6/);
 });
 
 test("OSV advisories are normalized with package, version, aliases, and severity", () => {
