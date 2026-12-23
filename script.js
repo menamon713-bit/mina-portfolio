@@ -106,8 +106,6 @@
       skillNetwork: "أمن الشبكات",
       skillWebSecurity: "أمن تطبيقات الويب",
       skillVulnerability: "اكتشاف ومعالجة الثغرات",
-      toolOpenHack: "مراجعة أمن الكود واختبار التطبيقات المصرح بها",
-      toolGroq: "مزود نماذج ذكاء اصطناعي لمساندة تحليل الكود",
       skillsNote:
         "مستويات التقدم المعروضة تقديرية وتعبر عن تقييم ذاتي للمهارات، وليست شهادات أو اختبارات رسمية.",
 
@@ -243,8 +241,6 @@
       skillWebSecurity: "Web Application Security",
       skillVulnerability:
         "Vulnerability Discovery & Remediation",
-      toolOpenHack: "Code security review and authorized application testing",
-      toolGroq: "AI model provider supporting code analysis",
       skillsNote:
         "The displayed progress levels are estimates based on self-assessment, not official certificates or test results.",
 
