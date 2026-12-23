@@ -60,7 +60,7 @@
       location: "سوهاج، مصر",
       englishLevel: "الإنجليزية: متوسط",
 
-      statOne: "ثغرات تم اكتشافها",
+      statOne: "نتائج وثغرات أمنية موثقة",
       statTwo: "مشاركة في Bug Bounty",
       statThree: "مشاريع تقنية",
 
@@ -188,7 +188,7 @@
       location: "Sohag, Egypt",
       englishLevel: "English: Intermediate",
 
-      statOne: "Vulnerabilities Discovered",
+      statOne: "Documented Security Findings",
       statTwo: "Bug Bounty Participation",
       statThree: "Technical Projects",
 
