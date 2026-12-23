@@ -136,11 +136,6 @@ function buildMessages(findings, previous, context, complete) {
     "Previous finding: " + clean(item.title), "Severity: " + String(item.severity || "unknown").toUpperCase(),
     "Location: " + clean(item.location), context.runUrl
   ].join("\n"));
-  if (fresh.length > MAX_TELEGRAM_FINDINGS) messages.push([
-    "M.A.S.H CYVEX — ADDITIONAL FINDINGS",
-    "Additional new findings not individually messaged: " + (fresh.length - (MAX_TELEGRAM_FINDINGS - 2)),
-    "The full finding set is retained in the workflow artifact.", context.runUrl
-  ].join("\n"));
   if (!complete) messages.push([
     "M.A.S.H CYVEX — SCANNER WARNING",
     "One or more scanners did not produce a valid report. Previous findings were retained; no issue was marked fixed.",
@@ -198,10 +193,19 @@ async function main() {
     console.log(JSON.stringify({ complete, findings: findings.length, notifications: "not_configured" }));
     return;
   }
-  const additionalSummary = messages.find((message) => message.includes("ADDITIONAL FINDINGS"));
   const scannerWarning = messages.find((message) => message.includes("SCANNER WARNING"));
-  const deliver = messages.length > MAX_TELEGRAM_FINDINGS
-    ? [...messages.slice(0, MAX_TELEGRAM_FINDINGS - 2), ...[additionalSummary, scannerWarning].filter(Boolean)]
+  const reportMessages = messages.filter((message) => message !== scannerWarning);
+  const reserveSlots = scannerWarning ? 2 : 1;
+  const visibleMessages = reportMessages.slice(0, MAX_TELEGRAM_FINDINGS - reserveSlots);
+  const omittedCount = reportMessages.length - visibleMessages.length;
+  const summaryMessage = omittedCount > 0 ? [
+    "M.A.S.H CYVEX — ADDITIONAL NOTIFICATIONS",
+    "Additional notifications omitted from Telegram: " + omittedCount,
+    "The complete finding set is retained in the workflow artifact.",
+    normalizeRunUrl(process.env.GITHUB_RUN_URL || "")
+  ].join("\\n") : null;
+  const deliver = omittedCount > 0
+    ? [...visibleMessages, summaryMessage, ...(scannerWarning ? [scannerWarning] : [])]
     : messages;
   for (const message of deliver) await sendTelegram(message);
   console.log(JSON.stringify({ complete, findings: findings.length, notificationsSent: deliver.length, notificationsDeferred: Math.max(0, messages.length - deliver.length) }));
