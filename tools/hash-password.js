@@ -25,6 +25,10 @@ function validatePasswordLength(password) {
 }
 
 function hashPassword(password) {
+  if (!validatePasswordLength(password)) {
+    throw new RangeError("PASSWORD_LENGTH_INVALID");
+  }
+
   const salt = crypto.randomBytes(16);
 
   const hash = crypto.scryptSync(password, salt, KEY_LENGTH, {
