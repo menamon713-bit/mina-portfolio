@@ -1,0 +1,50 @@
+name: CYVEX Dynamic Baseline Scan
+
+on:
+  schedule:
+    - cron: "41 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cyvex-zap-baseline
+  cancel-in-progress: true
+
+jobs:
+  passive-baseline:
+    name: OWASP ZAP passive baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Run OWASP ZAP baseline scan
+        shell: bash
+        env:
+          TARGET_URL: https://mina-portfolio-pied.vercel.app
+        run: |
+          set -euo pipefail
+          mkdir -p zap-output
+          docker run --rm \
+            -v "$PWD/zap-output:/zap/wrk/:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py \
+              -t "$TARGET_URL" \
+              -m 2 \
+              -T 8 \
+              -J zap-report.json \
+              -I
+
+      - name: Upload ZAP report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cyvex-zap-baseline-${{ github.run_id }}
+          path: zap-output/zap-report.json
+          if-no-files-found: warn
+          retention-days: 14
