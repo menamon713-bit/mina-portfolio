@@ -14,6 +14,8 @@ const R = 8;
 const P = 1;
 const KEY_LENGTH = 64;
 const MIN_LENGTH = 14;
+const MAX_LENGTH = 512;
+const MAX_BYTES = 2048;
 
 function hashPassword(password) {
   const salt = crypto.randomBytes(16);
@@ -71,6 +73,11 @@ async function main() {
     process.exit(1);
   }
 
+  if (first.length > MAX_LENGTH || Buffer.byteLength(first, "utf8") > MAX_BYTES) {
+    console.error(`Too long. Use no more than ${MAX_LENGTH} characters or ${MAX_BYTES} UTF-8 bytes.`);
+    process.exit(1);
+  }
+
   const second = await askHidden("Repeat password: ");
 
   if (first !== second) {
@@ -81,7 +88,7 @@ async function main() {
   console.log("\nAdd this to Vercel environment variables:\n");
   console.log(`ADMIN_PASSWORD_HASH=${hashPassword(first)}`);
   console.log(
-    "\nThen delete ADMIN_PASSWORD from Vercel and redeploy."
+    "\nAfter confirming no other code or integration uses the legacy ADMIN_PASSWORD variable, remove it from Vercel and redeploy. The admin login in this repository reads ADMIN_PASSWORD_HASH."
   );
 }
 
