@@ -8,6 +8,9 @@ test("workflow links are preserved only for valid GitHub Actions run URLs", () =
   const valid = "https://github.com/example/project/actions/runs/123456";
   assert.equal(normalizeRunUrl(valid), valid);
   assert.equal(normalizeRunUrl("https://attacker.example/path"), "GitHub Actions run");
+  assert.equal(normalizeRunUrl("https://user@github.com/example/project/actions/runs/123456"), "GitHub Actions run");
+  assert.equal(normalizeRunUrl("https://github.com:8443/example/project/actions/runs/123456"), "GitHub Actions run");
+  assert.equal(normalizeRunUrl("https://github.com/example/project/actions/runs/123456?redirect=evil"), "GitHub Actions run");
   assert.equal(normalizeRunUrl("javascript:alert(1)"), "GitHub Actions run");
   assert.equal(normalizeRunUrl("not a URL"), "GitHub Actions run");
 });
