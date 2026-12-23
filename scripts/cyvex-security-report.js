@@ -220,10 +220,10 @@ async function sendTelegram(message) {
   }
 }
 async function main() {
-  const npm = readJson("npm-audit.json");
-  const semgrep = readJson("semgrep.json");
+  const npm = readJson(path.join("scanner-output", "npm-audit.json"));
+  const semgrep = readJson(path.join("scanner-output", "semgrep.json"));
   const gitleaks = readJson(path.join("scanner-output", "gitleaks.json"));
-  const osv = readJson("osv.json");
+  const osv = readJson(path.join("scanner-output", "osv.json"));
   const complete = isValidNpmAudit(npm) &&
     isValidSemgrepReport(semgrep) &&
     isValidOSVReport(osv) &&
