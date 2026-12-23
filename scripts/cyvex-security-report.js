@@ -16,6 +16,19 @@ function clean(value, max = 220) {
 function id(parts) {
   return crypto.createHash("sha256").update(parts.join("|")).digest("hex").slice(0, 24);
 }
+function normalizeRunUrl(value) {
+  try {
+    const url = new URL(value);
+    if (
+      url.protocol !== "https:" ||
+      url.hostname !== "github.com" ||
+      !/^\/[^/]+\/[^/]+\/actions\/runs\/\d+\/?$/.test(url.pathname)
+    ) return "GitHub Actions run";
+    return url.href;
+  } catch {
+    return "GitHub Actions run";
+  }
+}
 function normalizeNpm(report) {
   const out = [];
   for (const [name, item] of Object.entries(report.vulnerabilities || {})) {
@@ -154,7 +167,7 @@ async function main() {
   if (!previous || typeof previous !== "object" || Array.isArray(previous)) previous = {};
   const context = {
     sha: clean(process.env.GITHUB_SHA || "unknown", 64),
-    runUrl: clean(process.env.GITHUB_RUN_URL || "GitHub Actions run", 220)
+    runUrl: normalizeRunUrl(process.env.GITHUB_RUN_URL || "")
   };
   const { messages, current } = buildMessages(findings, previous, context, complete);
   const nextState = complete ? current : { ...previous, ...current };
