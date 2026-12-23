@@ -22,6 +22,11 @@ function normalizeRunUrl(value) {
     if (
       url.protocol !== "https:" ||
       url.hostname !== "github.com" ||
+      url.username !== "" ||
+      url.password !== "" ||
+      url.port !== "" ||
+      url.search !== "" ||
+      url.hash !== "" ||
       !/^\/[^/]+\/[^/]+\/actions\/runs\/\d+\/?$/.test(url.pathname)
     ) return "GitHub Actions run";
     return url.href;
@@ -190,4 +195,4 @@ if (require.main === module) main().catch((error) => {
   console.error("[cyvex-security-report] " + clean(error.message, 220));
   process.exitCode = 1;
 });
-module.exports = { normalizeNpm, normalizeSemgrep, normalizeOSV, normalizeGitleaks, buildMessages };
+module.exports = { normalizeNpm, normalizeSemgrep, normalizeOSV, normalizeGitleaks, normalizeRunUrl, buildMessages };
