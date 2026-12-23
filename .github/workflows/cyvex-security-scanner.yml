@@ -49,34 +49,34 @@ jobs:
       - name: Prepare clean scanner output paths
         shell: bash
         run: |
-          rm -f npm-audit.json osv.json semgrep.json scanner-output/gitleaks.json
           mkdir -p scanner-output
+          rm -f scanner-output/npm-audit.json scanner-output/osv.json scanner-output/semgrep.json scanner-output/gitleaks.json
 
       - name: Audit production dependencies
         shell: bash
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
-          npm audit --omit=dev --json > npm-audit.json || test -s npm-audit.json
+          npm audit --omit=dev --json > scanner-output/npm-audit.json || test -s scanner-output/npm-audit.json
 
       - name: Dependency intelligence with OSV-Scanner
         continue-on-error: true
         shell: bash
         run: |
-          docker run --rm -v "$PWD:/src" ghcr.io/google/osv-scanner:v2.8.1@sha256:d643fe87a1690564aad3675d994a2b602b03ac8284f54ee832b2222d0c0c2612 scan source -r /src --format json --output-file /src/osv.json || test -s osv.json
+          docker run --rm -v "$PWD:/src:ro" -v "$PWD/scanner-output:/reports" ghcr.io/google/osv-scanner:v2.8.1@sha256:d643fe87a1690564aad3675d994a2b602b03ac8284f54ee832b2222d0c0c2612 scan source -r /src --format json --output-file /reports/osv.json || test -s scanner-output/osv.json
 
       - name: Static analysis with Semgrep
         continue-on-error: true
         shell: bash
         run: |
           python3 -m pip install --disable-pip-version-check semgrep==1.190.0
-          semgrep scan --config p/javascript --config p/nodejs --json --output semgrep.json --metrics=off || test -s semgrep.json
+          semgrep scan --config p/javascript --config p/nodejs --json --output scanner-output/semgrep.json --metrics=off || test -s scanner-output/semgrep.json
 
       - name: Secret scanning with Gitleaks
         continue-on-error: true
         shell: bash
         run: |
           mkdir -p scanner-output
-          docker run --rm -v "$PWD:/repo" -v "$PWD/scanner-output:/reports" ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f detect --source=/repo --report-format=json --report-path=/reports/gitleaks.json --exit-code=0
+          docker run --rm -v "$PWD:/repo:ro" -v "$PWD/scanner-output:/reports" ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f detect --source=/repo --report-format=json --report-path=/reports/gitleaks.json --exit-code=0
 
       - name: Validate all scanner reports
         if: always()
@@ -85,9 +85,9 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
           const checks = [
-            ['npm-audit.json', value => value && !value.error && value.vulnerabilities && typeof value.vulnerabilities === 'object' && !Array.isArray(value.vulnerabilities) && Object.values(value.vulnerabilities).every(item => item && typeof item === 'object' && !Array.isArray(item) && Array.isArray(item.via) && typeof item.severity === 'string' && typeof item.range === 'string')],
-            ['osv.json', value => value && Array.isArray(value.results) && value.results.every(result => result && typeof result === 'object' && !Array.isArray(result) && Array.isArray(result.packages) && result.packages.every(pkg => pkg && typeof pkg === 'object' && !Array.isArray(pkg) && pkg.package && typeof pkg.package === 'object' && !Array.isArray(pkg.package) && Array.isArray(pkg.vulnerabilities)) && (!Object.hasOwn(value, 'errors') || (Array.isArray(value.errors) && value.errors.length === 0))],
-            ['semgrep.json', value => value && Array.isArray(value.results) && value.results.every(item => item && typeof item === 'object' && !Array.isArray(item) && typeof item.check_id === 'string' && typeof item.path === 'string' && item.extra && typeof item.extra === 'object' && !Array.isArray(item.extra)) && (!Object.hasOwn(value, 'errors') || (Array.isArray(value.errors) && value.errors.length === 0))],
+            ['scanner-output/npm-audit.json', value => value && !value.error && value.vulnerabilities && typeof value.vulnerabilities === 'object' && !Array.isArray(value.vulnerabilities) && Object.values(value.vulnerabilities).every(item => item && typeof item === 'object' && !Array.isArray(item) && Array.isArray(item.via) && typeof item.severity === 'string' && typeof item.range === 'string')],
+            ['scanner-output/osv.json', value => value && Array.isArray(value.results) && value.results.every(result => result && typeof result === 'object' && !Array.isArray(result) && Array.isArray(result.packages) && result.packages.every(pkg => pkg && typeof pkg === 'object' && !Array.isArray(pkg) && pkg.package && typeof pkg.package === 'object' && !Array.isArray(pkg.package) && Array.isArray(pkg.vulnerabilities)) && (!Object.hasOwn(value, 'errors') || (Array.isArray(value.errors) && value.errors.length === 0))],
+            ['scanner-output/semgrep.json', value => value && Array.isArray(value.results) && value.results.every(item => item && typeof item === 'object' && !Array.isArray(item) && typeof item.check_id === 'string' && typeof item.path === 'string' && item.extra && typeof item.extra === 'object' && !Array.isArray(item.extra)) && (!Object.hasOwn(value, 'errors') || (Array.isArray(value.errors) && value.errors.length === 0))],
             ['scanner-output/gitleaks.json', value => Array.isArray(value) && value.every(item => item && typeof item === 'object' && !Array.isArray(item) && typeof item.Fingerprint === 'string' && typeof item.RuleID === 'string' && typeof item.File === 'string')]
           ];
           let failed = false;
@@ -120,9 +120,6 @@ jobs:
         with:
           name: cyvex-security-report-${{ github.run_id }}
           path: |
-            npm-audit.json
-            semgrep.json
-            osv.json
-            scanner-output/gitleaks.json
+            scanner-output/*.json
           if-no-files-found: ignore
           retention-days: 14
