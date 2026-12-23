@@ -87,8 +87,8 @@ jobs:
           const fs = require('node:fs');
           const checks = [
             ['npm-audit.json', value => value && !value.error && value.vulnerabilities && typeof value.vulnerabilities === 'object' && !Array.isArray(value.vulnerabilities) && Object.values(value.vulnerabilities).every(item => item && typeof item === 'object' && !Array.isArray(item) && Array.isArray(item.via) && typeof item.severity === 'string' && typeof item.range === 'string')],
-            ['osv.json', value => value && Array.isArray(value.results)],
-            ['semgrep.json', value => value && Array.isArray(value.results)],
+            ['osv.json', value => value && Array.isArray(value.results) && (!Object.hasOwn(value, 'errors') || (Array.isArray(value.errors) && value.errors.length === 0))],
+            ['semgrep.json', value => value && Array.isArray(value.results) && (!Object.hasOwn(value, 'errors') || (Array.isArray(value.errors) && value.errors.length === 0))],
             ['scanner-output/gitleaks.json', value => Array.isArray(value)]
           ];
           let failed = false;
