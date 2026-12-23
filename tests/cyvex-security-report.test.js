@@ -18,6 +18,7 @@ test("workflow links are preserved only for valid GitHub Actions run URLs", () =
 test("npm audit report validation rejects malformed vulnerability structures", () => {
   assert.equal(isValidNpmAudit({ vulnerabilities: {} }), true);
   assert.equal(isValidNpmAudit({ vulnerabilities: [] }), false);
+  assert.equal(isValidNpmAudit({ error: { code: "AUDIT_UNAVAILABLE" }, vulnerabilities: {} }), false);
   assert.equal(isValidNpmAudit({ vulnerabilities: { "bad-package": null } }), false);
   assert.equal(isValidNpmAudit({
     vulnerabilities: {
