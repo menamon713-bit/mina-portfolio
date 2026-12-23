@@ -22,15 +22,23 @@ test("API responses are not cached or indexed by search engines", () => {
 });
 
 test("admin pages are excluded from indexing", () => {
-  for (const source of ["/admin.html", "/dashboard.html"]) {
-    const rule = config.headers.find(item => item.source === source);
-    assert.ok(rule, `missing security header rule for ${source}`);
+  const rule = config.headers.find(
+    item => item.source === "/(admin|dashboard)\\\\.html"
+  );
 
-    const robots = rule.headers.find(
-      header => header.key.toLowerCase() === "x-robots-tag"
-    );
+  assert.ok(rule, "missing admin-page security header rule");
 
-    assert.ok(robots);
-    assert.match(robots.value, /noindex/i);
-  }
+  const robots = rule.headers.find(
+    header => header.key.toLowerCase() === "x-robots-tag"
+  );
+
+  assert.ok(robots);
+  assert.match(robots.value, /noindex/i);
+
+  const routePattern = new RegExp(
+    "^" + rule.source.replace(/\\\\/g, "\\\\").replace(/\\(([^)]+)\\)/g, "(?:$1)") + "$"
+  );
+
+  assert.equal(routePattern.test("/admin.html"), true);
+  assert.equal(routePattern.test("/dashboard.html"), true);
 });
