@@ -203,7 +203,7 @@ async function main() {
     "Additional notifications omitted from Telegram: " + omittedCount,
     "The complete finding set is retained in the workflow artifact.",
     normalizeRunUrl(process.env.GITHUB_RUN_URL || "")
-  ].join("\\n") : null;
+  ].join("\n") : null;
   const deliver = omittedCount > 0
     ? [...visibleMessages, summaryMessage, ...(scannerWarning ? [scannerWarning] : [])]
     : messages;
