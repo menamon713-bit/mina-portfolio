@@ -39,7 +39,7 @@ jobs:
         run: node --test tests/cyvex-security-report.test.js
 
       - name: Restore finding history
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: .cyvex-security-state
           key: cyvex-security-state-${{ github.run_id }}-${{ github.run_attempt }}
@@ -94,7 +94,7 @@ jobs:
 
       - name: Save scan outputs
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: cyvex-security-report-${{ github.run_id }}
           path: |
