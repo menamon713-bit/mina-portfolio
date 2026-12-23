@@ -34,10 +34,25 @@ function normalizeRunUrl(value) {
     return "GitHub Actions run";
   }
 }
+function isRecord(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+function isValidNpmAudit(report) {
+  return isRecord(report) &&
+    isRecord(report.vulnerabilities) &&
+    Object.values(report.vulnerabilities).every((item) =>
+      isRecord(item) &&
+      Array.isArray(item.via) &&
+      typeof item.severity === "string" &&
+      typeof item.range === "string"
+    );
+}
 function normalizeNpm(report) {
   const out = [];
-  for (const [name, item] of Object.entries(report.vulnerabilities || {})) {
-    const advisory = Array.isArray(item.via) ? item.via.find((x) => x && typeof x === "object") : null;
+  const vulnerabilities = isRecord(report?.vulnerabilities) ? report.vulnerabilities : {};
+  for (const [name, item] of Object.entries(vulnerabilities)) {
+    if (!isRecord(item)) continue;
+    const advisory = Array.isArray(item.via) ? item.via.find((x) => isRecord(x)) : null;
     const severity = String(item.severity || advisory?.severity || "medium").toLowerCase();
     out.push({
       id: id(["npm", name, advisory?.title || "", item.range || ""]),
@@ -52,8 +67,8 @@ function normalizeNpm(report) {
   return out;
 }
 function normalizeSemgrep(report) {
-  return (report.results || []).map((item) => {
-    const extra = item.extra || {};
+  return (Array.isArray(report?.results) ? report.results : []).filter(isRecord).map((item) => {
+    const extra = isRecord(item.extra) ? item.extra : {};
     const line = item.start?.line;
     const level = String(extra.severity || "WARNING").toLowerCase();
     return {
@@ -69,10 +84,10 @@ function normalizeSemgrep(report) {
 }
 function normalizeOSV(report) {
   const out = [];
-  for (const result of report.results || []) {
-    for (const pkg of result.packages || []) {
-      const meta = pkg.package || {};
-      for (const vuln of pkg.vulnerabilities || []) {
+  for (const result of (Array.isArray(report?.results) ? report.results : []).filter(isRecord)) {
+    for (const pkg of (Array.isArray(result.packages) ? result.packages : []).filter(isRecord)) {
+      const meta = isRecord(pkg.package) ? pkg.package : {};
+      for (const vuln of (Array.isArray(pkg.vulnerabilities) ? pkg.vulnerabilities : []).filter(isRecord)) {
         const aliases = Array.isArray(vuln.aliases) ? vuln.aliases : [];
         const advisoryId = vuln.id || aliases[0] || "OSV advisory";
         const severityValue = String(vuln.database_specific?.severity || vuln.ecosystem_specific?.severity || "").toLowerCase();
@@ -92,7 +107,7 @@ function normalizeOSV(report) {
   return out;
 }
 function normalizeGitleaks(report) {
-  return report.map((item) => ({
+  return (Array.isArray(report) ? report : []).filter(isRecord).map((item) => ({
     id: id(["gitleaks", item.Fingerprint || "", item.RuleID || "", item.File || "", item.StartLine || 0]),
     scanner: "Gitleaks",
     severity: "high",
@@ -159,11 +174,11 @@ async function main() {
   const semgrep = readJson("semgrep.json");
   const gitleaks = readJson(path.join("scanner-output", "gitleaks.json"));
   const osv = readJson("osv.json");
-  const complete = !!npm && !!npm.vulnerabilities && !!semgrep && Array.isArray(semgrep.results) && Array.isArray(gitleaks) && !!osv && Array.isArray(osv.results);
+  const complete = isValidNpmAudit(npm) && isRecord(semgrep) && Array.isArray(semgrep.results) && Array.isArray(gitleaks) && isRecord(osv) && Array.isArray(osv.results);
   const findings = complete
     ? [...new Map([...normalizeNpm(npm), ...normalizeSemgrep(semgrep), ...normalizeOSV(osv), ...normalizeGitleaks(gitleaks)].map((x) => [x.id, x])).values()]
     : [...new Map([
-        ...normalizeNpm(npm && npm.vulnerabilities ? npm : { vulnerabilities: {} }),
+        ...normalizeNpm(isRecord(npm) && isRecord(npm.vulnerabilities) ? npm : { vulnerabilities: {} }),
         ...normalizeSemgrep(semgrep && Array.isArray(semgrep.results) ? semgrep : { results: [] }),
         ...normalizeOSV(osv && Array.isArray(osv.results) ? osv : { results: [] }),
         ...normalizeGitleaks(Array.isArray(gitleaks) ? gitleaks : [])
@@ -195,4 +210,4 @@ if (require.main === module) main().catch((error) => {
   console.error("[cyvex-security-report] " + clean(error.message, 220));
   process.exitCode = 1;
 });
-module.exports = { normalizeNpm, normalizeSemgrep, normalizeOSV, normalizeGitleaks, normalizeRunUrl, buildMessages };
+module.exports = { normalizeNpm, normalizeSemgrep, normalizeOSV, normalizeGitleaks, normalizeRunUrl, isValidNpmAudit, buildMessages };
