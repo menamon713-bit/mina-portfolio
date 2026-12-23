@@ -35,6 +35,18 @@ test("uses same-origin canonical URLs and rejects external canonical URLs", () =
   assert.doesNotMatch(xml, /https:\/\/example\.com/);
 });
 
+test("rejects same-origin canonical URLs containing credentials", () => {
+  const xml = buildSitemap([
+    {
+      slug: "about",
+      canonical_url: "https://user:secret@mina-portfolio-pied.vercel.app/private"
+    }
+  ]);
+
+  assert.match(xml, /<loc>https:\/\/mina-portfolio-pied\.vercel\.app\/about<\/loc>/);
+  assert.doesNotMatch(xml, /user|secret/);
+});
+
 test("ignores invalid slugs and escapes XML characters", () => {
   const xml = buildSitemap([
     { slug: "../admin" },
