@@ -80,29 +80,7 @@ jobs:
 
       - name: Validate all scanner reports
         if: always()
-        shell: bash
-        run: |
-          node <<'NODE'
-          const fs = require('node:fs');
-          const checks = [
-            ['scanner-output/npm-audit.json', value => value && !value.error && value.vulnerabilities && typeof value.vulnerabilities === 'object' && !Array.isArray(value.vulnerabilities) && Object.values(value.vulnerabilities).every(item => item && typeof item === 'object' && !Array.isArray(item) && Array.isArray(item.via) && typeof item.severity === 'string' && typeof item.range === 'string')],
-            ['scanner-output/osv.json', value => value && Array.isArray(value.results) && value.results.every(result => result && typeof result === 'object' && !Array.isArray(result) && Array.isArray(result.packages) && result.packages.every(pkg => pkg && typeof pkg === 'object' && !Array.isArray(pkg) && pkg.package && typeof pkg.package === 'object' && !Array.isArray(pkg.package) && Array.isArray(pkg.vulnerabilities)) && (!Object.hasOwn(value, 'errors') || (Array.isArray(value.errors) && value.errors.length === 0))],
-            ['scanner-output/semgrep.json', value => value && Array.isArray(value.results) && value.results.every(item => item && typeof item === 'object' && !Array.isArray(item) && typeof item.check_id === 'string' && typeof item.path === 'string' && item.extra && typeof item.extra === 'object' && !Array.isArray(item.extra)) && (!Object.hasOwn(value, 'errors') || (Array.isArray(value.errors) && value.errors.length === 0))],
-            ['scanner-output/gitleaks.json', value => Array.isArray(value) && value.every(item => item && typeof item === 'object' && !Array.isArray(item) && typeof item.Fingerprint === 'string' && typeof item.RuleID === 'string' && typeof item.File === 'string')]
-          ];
-          let failed = false;
-          for (const [file, validate] of checks) {
-            try {
-              const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
-              if (!validate(parsed)) throw new Error('unexpected JSON structure');
-              console.log('VALID:', file);
-            } catch (error) {
-              failed = true;
-              console.error('INVALID OR MISSING:', file, '-', error.message);
-            }
-          }
-          if (failed) process.exitCode = 1;
-          NODE
+        run: node scripts/validate-cyvex-reports.js
 
       - name: Send findings and recovery notices to Telegram
         if: always()
