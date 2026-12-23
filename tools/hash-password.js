@@ -17,6 +17,13 @@ const MIN_LENGTH = 14;
 const MAX_LENGTH = 512;
 const MAX_BYTES = 2048;
 
+function validatePasswordLength(password) {
+  return typeof password === "string" &&
+    password.length >= MIN_LENGTH &&
+    password.length <= MAX_LENGTH &&
+    Buffer.byteLength(password, "utf8") <= MAX_BYTES;
+}
+
 function hashPassword(password) {
   const salt = crypto.randomBytes(16);
 
@@ -96,4 +103,4 @@ if (require.main === module) {
   main();
 }
 
-module.exports = { hashPassword };
+module.exports = { hashPassword, validatePasswordLength };
