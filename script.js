@@ -41,7 +41,7 @@
   const translations = {
     ar: {
       brandCaption: "DEVELOPER PORTFOLIO",
-      profileRole: "مطور ويب وباحث أمن سيبراني",
+      profileRole: "💻 Freelance Frontend Developer · 🔐 Cybersecurity Enthusiast · 🌐 Network Security · 🔎 Vulnerability Research",
       available: "متاح للمشاريع",
 
       navHome: "الرئيسية",
@@ -52,7 +52,7 @@
 
       heroLabel: "مرحباً بك في مساحتي التقنية",
       heroGreeting: "أهلاً، أنا",
-      heroSubtitle: "مطور واجهات ويب وباحث في الأمن السيبراني",
+      heroSubtitle: "💻 Freelance Frontend Developer · 🔐 Cybersecurity Enthusiast · 🌐 Network Security · 🔎 Vulnerability Research",
       heroDescription:
         "أعمل على بناء تجارب ويب حديثة، وأهتم بأمن التطبيقات والشبكات واكتشاف الثغرات ومعالجتها.",
       viewProjects: "استكشف مشاريعي",
@@ -87,7 +87,7 @@
 
       detailName: "الاسم",
       detailRole: "المجال",
-      detailRoleValue: "تطوير الويب والأمن السيبراني",
+      detailRoleValue: "Frontend Development · Cybersecurity · Network Security · Vulnerability Research",
       detailLocation: "الموقع",
       detailLanguage: "اللغة الإنجليزية",
       detailAvailability: "الحالة",
@@ -169,7 +169,7 @@
 
     en: {
       brandCaption: "DEVELOPER PORTFOLIO",
-      profileRole: "Web Developer & Cybersecurity Researcher",
+      profileRole: "💻 Freelance Frontend Developer · 🔐 Cybersecurity Enthusiast · 🌐 Network Security · 🔎 Vulnerability Research",
       available: "Available for projects",
 
       navHome: "Home",
@@ -180,7 +180,7 @@
 
       heroLabel: "Welcome to my tech space",
       heroGreeting: "Hello, I'm",
-      heroSubtitle: "Web Developer & Cybersecurity Researcher",
+      heroSubtitle: "💻 Freelance Frontend Developer · 🔐 Cybersecurity Enthusiast · 🌐 Network Security · 🔎 Vulnerability Research",
       heroDescription:
         "I build modern web experiences and focus on application security, network security, vulnerability discovery, and remediation.",
       viewProjects: "Explore My Projects",
@@ -218,7 +218,7 @@
 
       detailName: "Name",
       detailRole: "Field",
-      detailRoleValue: "Web Development & Cybersecurity",
+      detailRoleValue: "Frontend Development · Cybersecurity · Network Security · Vulnerability Research",
       detailLocation: "Location",
       detailLanguage: "English",
       detailAvailability: "Status",
@@ -1037,8 +1037,8 @@
     updateMenuAccessibility();
 
     document.title = lang === "ar"
-      ? "M.A.S.H CYVEX | مطور ويب وباحث أمن سيبراني"
-      : "M.A.S.H CYVEX | Web Developer & Cybersecurity Researcher";
+      ? "M.A.S.H CYVEX | Freelance Frontend Developer & Cybersecurity"
+      : "M.A.S.H CYVEX | Freelance Frontend Developer & Cybersecurity";
 
     const description = $(
       'meta[name="description"]'
@@ -1047,7 +1047,7 @@
     if (description) {
       description.content = lang === "ar"
         ? "M.A.S.H CYVEX — مطور واجهات ويب وباحث في الأمن السيبراني. استكشف المشاريع والمهارات والأعمال التقنية."
-        : "M.A.S.H CYVEX — Web Developer & Cybersecurity Researcher. Explore projects, skills, and technical work.";
+        : "M.A.S.H CYVEX — Freelance Frontend Developer, Cybersecurity Enthusiast, Network Security, and Vulnerability Research.";
     }
 
     const ogLocale = $(
