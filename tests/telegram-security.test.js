@@ -236,6 +236,31 @@ test("Telegram webhook rejects a wrong secret before processing the update", asy
   });
 });
 
+test("Telegram webhook rejects same-character-length non-ASCII secrets without throwing", async () => {
+  await withEnv(telegramEnv, async () => {
+    const webhook = loadFresh("api/_lib/telegram-monitor.js", {
+      "./rate-limit": {
+        async claimOnce() { throw new Error("must not claim invalid secret"); },
+        async reset() {}
+      },
+      "@neondatabase/serverless": {
+        neon() { throw new Error("database must not be accessed"); }
+      }
+    });
+    const supplied = "é".repeat(telegramEnv.TELEGRAM_WEBHOOK_SECRET.length);
+    const req = {
+      method: "POST",
+      headers: { "x-telegram-bot-api-secret-token": supplied },
+      body: { update_id: 2, message: { text: "/help", chat: { id: 8751045482 }, from: { id: 8751045482 } } }
+    };
+    const res = createWebhookResponse();
+
+    await assert.doesNotReject(webhook(req, res));
+    assert.equal(res.statusCode, 403);
+    assert.deepEqual(res.payload, { error: "Forbidden." });
+  });
+});
+
 test("Telegram webhook ignores unauthorized senders and deduplicates authorized updates", async () => {
   await withEnv(telegramEnv, async () => {
     let claims = 0;
