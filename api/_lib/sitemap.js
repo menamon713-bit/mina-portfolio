@@ -36,6 +36,8 @@ function getCanonicalUrl(page, baseUrl) {
     if (
       candidate.protocol !== "https:" ||
       candidate.origin !== baseUrl.origin ||
+      candidate.username !== "" ||
+      candidate.password !== "" ||
       candidate.search ||
       candidate.hash ||
       candidate.pathname === "/"
@@ -52,7 +54,11 @@ function getCanonicalUrl(page, baseUrl) {
 function buildSitemap(pages = [], siteUrl = SITE_URL) {
   const baseUrl = new URL(siteUrl);
 
-  if (baseUrl.protocol !== "https:") {
+  if (
+    baseUrl.protocol !== "https:" ||
+    baseUrl.username !== "" ||
+    baseUrl.password !== ""
+  ) {
     throw new TypeError("SITEMAP_REQUIRES_HTTPS");
   }
 

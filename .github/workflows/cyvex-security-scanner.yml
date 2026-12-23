@@ -23,55 +23,64 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-      actions: write
     steps:
       - name: Checkout
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           fetch-depth: 0
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
-          node-version: 22
+          node-version: 26
 
       - name: Test security report normalization and history
         run: node --test tests/cyvex-security-report.test.js
 
       - name: Restore finding history
-        uses: actions/cache@v4
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: .cyvex-security-state
           key: cyvex-security-state-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             cyvex-security-state-
 
+      - name: Prepare clean scanner output paths
+        shell: bash
+        run: |
+          mkdir -p scanner-output
+          rm -f scanner-output/npm-audit.json scanner-output/osv.json scanner-output/semgrep.json scanner-output/gitleaks.json
+
       - name: Audit production dependencies
         shell: bash
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
-          npm audit --omit=dev --json > npm-audit.json || test -s npm-audit.json
+          npm audit --omit=dev --json > scanner-output/npm-audit.json || test -s scanner-output/npm-audit.json
 
       - name: Dependency intelligence with OSV-Scanner
         continue-on-error: true
         shell: bash
         run: |
-          docker run --rm -v "$PWD:/src" ghcr.io/google/osv-scanner:v2.8.0 scan source -r /src --format json --output-file /src/osv.json || test -s osv.json
+          docker run --rm -v "$PWD:/src:ro" -v "$PWD/scanner-output:/reports" ghcr.io/google/osv-scanner:v2.8.1@sha256:d643fe87a1690564aad3675d994a2b602b03ac8284f54ee832b2222d0c0c2612 scan source -r /src --format json --output-file /reports/osv.json || test -s scanner-output/osv.json
 
       - name: Static analysis with Semgrep
         continue-on-error: true
         shell: bash
         run: |
-          python3 -m pip install --disable-pip-version-check semgrep
-          semgrep scan --config p/javascript --config p/nodejs --json --output semgrep.json --metrics=off || test -s semgrep.json
+          python3 -m pip install --disable-pip-version-check semgrep==1.190.0
+          semgrep scan --config p/javascript --config p/nodejs --json --output scanner-output/semgrep.json --metrics=off || test -s scanner-output/semgrep.json
 
       - name: Secret scanning with Gitleaks
         continue-on-error: true
         shell: bash
         run: |
           mkdir -p scanner-output
-          docker run --rm -v "$PWD:/repo" -v "$PWD/scanner-output:/reports" zricethezav/gitleaks:v8.24.2 detect --source=/repo --report-format=json --report-path=/reports/gitleaks.json --exit-code=0
+          docker run --rm -v "$PWD:/repo:ro" -v "$PWD/scanner-output:/reports" ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f detect --source=/repo --report-format=json --report-path=/reports/gitleaks.json --exit-code=0
+
+      - name: Validate all scanner reports
+        if: always()
+        run: node scripts/validate-cyvex-reports.js
 
       - name: Send findings and recovery notices to Telegram
         if: always()
@@ -85,13 +94,10 @@ jobs:
 
       - name: Save scan outputs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: cyvex-security-report-${{ github.run_id }}
           path: |
-            npm-audit.json
-            semgrep.json
-            osv.json
-            scanner-output/gitleaks.json
+            scanner-output/*.json
           if-no-files-found: ignore
           retention-days: 14

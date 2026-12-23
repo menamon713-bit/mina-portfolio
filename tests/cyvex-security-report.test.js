@@ -2,7 +2,71 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { normalizeOSV, normalizeGitleaks, buildMessages } = require("../scripts/cyvex-security-report");
+const {
+  normalizeOSV, normalizeGitleaks, normalizeRunUrl,
+  isValidNpmAudit, isValidSemgrepReport, isValidOSVReport,
+  isValidGitleaksReport, buildMessages, limitMessages
+} = require("../scripts/cyvex-security-report");
+
+test("workflow links are preserved only for valid GitHub Actions run URLs", () => {
+  const valid = "https://github.com/example/project/actions/runs/123456";
+  assert.equal(normalizeRunUrl(valid), valid);
+  assert.equal(normalizeRunUrl("https://attacker.example/path"), "GitHub Actions run");
+  assert.equal(normalizeRunUrl("https://user@github.com/example/project/actions/runs/123456"), "GitHub Actions run");
+  assert.equal(normalizeRunUrl("https://github.com:8443/example/project/actions/runs/123456"), "GitHub Actions run");
+  assert.equal(normalizeRunUrl("https://github.com/example/project/actions/runs/123456?redirect=evil"), "GitHub Actions run");
+  assert.equal(normalizeRunUrl("javascript:alert(1)"), "GitHub Actions run");
+  assert.equal(normalizeRunUrl("not a URL"), "GitHub Actions run");
+});
+
+test("npm audit report validation rejects malformed vulnerability structures", () => {
+  assert.equal(isValidNpmAudit({ vulnerabilities: {} }), true);
+  assert.equal(isValidNpmAudit({ vulnerabilities: [] }), false);
+  assert.equal(isValidNpmAudit({ error: { code: "AUDIT_UNAVAILABLE" }, vulnerabilities: {} }), false);
+  assert.equal(isValidNpmAudit({ vulnerabilities: { "bad-package": null } }), false);
+  assert.equal(isValidNpmAudit({
+    vulnerabilities: {
+      "example-package": {
+        via: [{ title: "Example advisory" }],
+        severity: "high",
+        range: "<2.0.0"
+      }
+    }
+  }), true);
+});
+
+test("Telegram notification cap preserves a scanner warning and reports every omitted message", () => {
+  const messages = Array.from({ length: 45 }, (_, index) => "finding-" + index);
+  messages.push("M.A.S.H CYVEX — SCANNER WARNING");
+  const limited = limitMessages(messages, "https://github.com/example/project/actions/runs/123456");
+  assert.equal(limited.length, 40);
+  assert.equal(limited.at(-1), "M.A.S.H CYVEX — SCANNER WARNING");
+  assert.match(limited.at(-2), /Additional notifications omitted from Telegram: 7/);
+});
+
+test("Telegram notification cap reports omitted recovery messages even without scanner warnings", () => {
+  const messages = Array.from({ length: 45 }, (_, index) => "recovery-" + index);
+  const limited = limitMessages(messages, "https://github.com/example/project/actions/runs/123456");
+  assert.equal(limited.length, 40);
+  assert.match(limited.at(-1), /Additional notifications omitted from Telegram: 6/);
+});
+
+test("scanner report validators reject incomplete finding records", () => {
+  assert.equal(isValidSemgrepReport({ results: [] }), true);
+  assert.equal(isValidSemgrepReport({ results: [null] }), false);
+  assert.equal(isValidSemgrepReport({ results: [{ check_id: "rule", path: "a.js", extra: {} }], errors: [] }), true);
+  assert.equal(isValidSemgrepReport({ results: [], errors: [{ message: "parse failure" }] }), false);
+  assert.equal(isValidSemgrepReport({ error: "scanner failed", results: [] }), false);
+
+  assert.equal(isValidOSVReport({ results: [] }), true);
+  assert.equal(isValidOSVReport({ error: "scanner failed", results: [] }), false);
+  assert.equal(isValidOSVReport({ results: [{ packages: [{}] }] }), false);
+  assert.equal(isValidOSVReport({ results: [{ packages: [{ package: {}, vulnerabilities: [] }] }] }), true);
+
+  assert.equal(isValidGitleaksReport([]), true);
+  assert.equal(isValidGitleaksReport([null]), false);
+  assert.equal(isValidGitleaksReport([{ Fingerprint: "f", RuleID: "key", File: "config.js" }]), true);
+});
 
 test("OSV advisories are normalized with package, version, aliases, and severity", () => {
   const findings = normalizeOSV({

@@ -14,8 +14,21 @@ const R = 8;
 const P = 1;
 const KEY_LENGTH = 64;
 const MIN_LENGTH = 14;
+const MAX_LENGTH = 512;
+const MAX_BYTES = 2048;
+
+function validatePasswordLength(password) {
+  return typeof password === "string" &&
+    password.length >= MIN_LENGTH &&
+    password.length <= MAX_LENGTH &&
+    Buffer.byteLength(password, "utf8") <= MAX_BYTES;
+}
 
 function hashPassword(password) {
+  if (!validatePasswordLength(password)) {
+    throw new RangeError("PASSWORD_LENGTH_INVALID");
+  }
+
   const salt = crypto.randomBytes(16);
 
   const hash = crypto.scryptSync(password, salt, KEY_LENGTH, {
@@ -66,8 +79,10 @@ function askHidden(prompt) {
 async function main() {
   const first = await askHidden("Admin password: ");
 
-  if (first.length < MIN_LENGTH) {
-    console.error(`Too short. Use at least ${MIN_LENGTH} characters.`);
+  if (!validatePasswordLength(first)) {
+    console.error(first.length < MIN_LENGTH
+      ? `Too short. Use at least ${MIN_LENGTH} characters.`
+      : `Too long. Use no more than ${MAX_LENGTH} characters or ${MAX_BYTES} UTF-8 bytes.`);
     process.exit(1);
   }
 
@@ -81,7 +96,7 @@ async function main() {
   console.log("\nAdd this to Vercel environment variables:\n");
   console.log(`ADMIN_PASSWORD_HASH=${hashPassword(first)}`);
   console.log(
-    "\nThen delete ADMIN_PASSWORD from Vercel and redeploy."
+    "\nAfter confirming no other code or integration uses the legacy ADMIN_PASSWORD variable, remove it from Vercel and redeploy. The admin login in this repository reads ADMIN_PASSWORD_HASH."
   );
 }
 
@@ -89,4 +104,4 @@ if (require.main === module) {
   main();
 }
 
-module.exports = { hashPassword };
+module.exports = { hashPassword, validatePasswordLength };

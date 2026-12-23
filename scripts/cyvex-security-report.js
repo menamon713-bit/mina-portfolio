@@ -16,10 +16,82 @@ function clean(value, max = 220) {
 function id(parts) {
   return crypto.createHash("sha256").update(parts.join("|")).digest("hex").slice(0, 24);
 }
+function normalizeRunUrl(value) {
+  try {
+    const url = new URL(value);
+    if (
+      url.protocol !== "https:" ||
+      url.hostname !== "github.com" ||
+      url.username !== "" ||
+      url.password !== "" ||
+      url.port !== "" ||
+      url.search !== "" ||
+      url.hash !== "" ||
+      !/^\/[^/]+\/[^/]+\/actions\/runs\/\d+\/?$/.test(url.pathname)
+    ) return "GitHub Actions run";
+    return url.href;
+  } catch {
+    return "GitHub Actions run";
+  }
+}
+function isRecord(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+function isValidNpmAudit(report) {
+  return isRecord(report) &&
+    !report.error &&
+    isRecord(report.vulnerabilities) &&
+    Object.values(report.vulnerabilities).every((item) =>
+      isRecord(item) &&
+      Array.isArray(item.via) &&
+      typeof item.severity === "string" &&
+      typeof item.range === "string"
+    );
+}
+function isValidSemgrepReport(report) {
+  return isRecord(report) &&
+    !report.error &&
+    Array.isArray(report.results) &&
+    report.results.every((item) =>
+      isRecord(item) &&
+      typeof item.check_id === "string" &&
+      typeof item.path === "string" &&
+      isRecord(item.extra)
+    ) &&
+    (!Object.hasOwn(report, "errors") ||
+      (Array.isArray(report.errors) && report.errors.length === 0));
+}
+function isValidOSVReport(report) {
+  return isRecord(report) &&
+    !report.error &&
+    Array.isArray(report.results) &&
+    report.results.every((result) =>
+      isRecord(result) &&
+      Array.isArray(result.packages) &&
+      result.packages.every((pkg) =>
+        isRecord(pkg) &&
+        isRecord(pkg.package) &&
+        Array.isArray(pkg.vulnerabilities)
+      )
+    ) &&
+    (!Object.hasOwn(report, "errors") ||
+      (Array.isArray(report.errors) && report.errors.length === 0));
+}
+function isValidGitleaksReport(report) {
+  return Array.isArray(report) &&
+    report.every((item) =>
+      isRecord(item) &&
+      typeof item.Fingerprint === "string" &&
+      typeof item.RuleID === "string" &&
+      typeof item.File === "string"
+    );
+}
 function normalizeNpm(report) {
   const out = [];
-  for (const [name, item] of Object.entries(report.vulnerabilities || {})) {
-    const advisory = Array.isArray(item.via) ? item.via.find((x) => x && typeof x === "object") : null;
+  const vulnerabilities = isRecord(report?.vulnerabilities) ? report.vulnerabilities : {};
+  for (const [name, item] of Object.entries(vulnerabilities)) {
+    if (!isRecord(item)) continue;
+    const advisory = Array.isArray(item.via) ? item.via.find((x) => isRecord(x)) : null;
     const severity = String(item.severity || advisory?.severity || "medium").toLowerCase();
     out.push({
       id: id(["npm", name, advisory?.title || "", item.range || ""]),
@@ -34,8 +106,8 @@ function normalizeNpm(report) {
   return out;
 }
 function normalizeSemgrep(report) {
-  return (report.results || []).map((item) => {
-    const extra = item.extra || {};
+  return (Array.isArray(report?.results) ? report.results : []).filter(isRecord).map((item) => {
+    const extra = isRecord(item.extra) ? item.extra : {};
     const line = item.start?.line;
     const level = String(extra.severity || "WARNING").toLowerCase();
     return {
@@ -51,10 +123,10 @@ function normalizeSemgrep(report) {
 }
 function normalizeOSV(report) {
   const out = [];
-  for (const result of report.results || []) {
-    for (const pkg of result.packages || []) {
-      const meta = pkg.package || {};
-      for (const vuln of pkg.vulnerabilities || []) {
+  for (const result of (Array.isArray(report?.results) ? report.results : []).filter(isRecord)) {
+    for (const pkg of (Array.isArray(result.packages) ? result.packages : []).filter(isRecord)) {
+      const meta = isRecord(pkg.package) ? pkg.package : {};
+      for (const vuln of (Array.isArray(pkg.vulnerabilities) ? pkg.vulnerabilities : []).filter(isRecord)) {
         const aliases = Array.isArray(vuln.aliases) ? vuln.aliases : [];
         const advisoryId = vuln.id || aliases[0] || "OSV advisory";
         const severityValue = String(vuln.database_specific?.severity || vuln.ecosystem_specific?.severity || "").toLowerCase();
@@ -74,7 +146,7 @@ function normalizeOSV(report) {
   return out;
 }
 function normalizeGitleaks(report) {
-  return report.map((item) => ({
+  return (Array.isArray(report) ? report : []).filter(isRecord).map((item) => ({
     id: id(["gitleaks", item.Fingerprint || "", item.RuleID || "", item.File || "", item.StartLine || 0]),
     scanner: "Gitleaks",
     severity: "high",
@@ -103,11 +175,6 @@ function buildMessages(findings, previous, context, complete) {
     "Previous finding: " + clean(item.title), "Severity: " + String(item.severity || "unknown").toUpperCase(),
     "Location: " + clean(item.location), context.runUrl
   ].join("\n"));
-  if (fresh.length > MAX_TELEGRAM_FINDINGS) messages.push([
-    "M.A.S.H CYVEX — ADDITIONAL FINDINGS",
-    "Additional new findings not individually messaged: " + (fresh.length - (MAX_TELEGRAM_FINDINGS - 2)),
-    "The full finding set is retained in the workflow artifact.", context.runUrl
-  ].join("\n"));
   if (!complete) messages.push([
     "M.A.S.H CYVEX — SCANNER WARNING",
     "One or more scanners did not produce a valid report. Previous findings were retained; no issue was marked fixed.",
@@ -119,6 +186,24 @@ function buildMessages(findings, previous, context, complete) {
   ].join("\n"));
   return { messages, current };
 }
+function limitMessages(messages, runUrl, max = MAX_TELEGRAM_FINDINGS) {
+  const warning = messages.find((message) => message.includes("SCANNER WARNING"));
+  const reportMessages = messages.filter((message) => message !== warning);
+  if (messages.length <= max) return messages;
+
+  const reserveSlots = warning ? 2 : 1;
+  const visibleMessages = reportMessages.slice(0, max - reserveSlots);
+  const omittedCount = reportMessages.length - visibleMessages.length;
+  const summaryMessage = [
+    "M.A.S.H CYVEX — ADDITIONAL NOTIFICATIONS",
+    "Additional notifications omitted from Telegram: " + omittedCount,
+    "The complete finding set is retained in the workflow artifact.",
+    normalizeRunUrl(runUrl)
+  ].join("\n");
+
+  return [...visibleMessages, summaryMessage, ...(warning ? [warning] : [])];
+}
+
 async function sendTelegram(message) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const rawIds = process.env.TELEGRAM_CHAT_IDS;
@@ -137,15 +222,18 @@ async function sendTelegram(message) {
   }
 }
 async function main() {
-  const npm = readJson("npm-audit.json");
-  const semgrep = readJson("semgrep.json");
+  const npm = readJson(path.join("scanner-output", "npm-audit.json"));
+  const semgrep = readJson(path.join("scanner-output", "semgrep.json"));
   const gitleaks = readJson(path.join("scanner-output", "gitleaks.json"));
-  const osv = readJson("osv.json");
-  const complete = !!npm && !!npm.vulnerabilities && !!semgrep && Array.isArray(semgrep.results) && Array.isArray(gitleaks) && !!osv && Array.isArray(osv.results);
+  const osv = readJson(path.join("scanner-output", "osv.json"));
+  const complete = isValidNpmAudit(npm) &&
+    isValidSemgrepReport(semgrep) &&
+    isValidOSVReport(osv) &&
+    isValidGitleaksReport(gitleaks);
   const findings = complete
     ? [...new Map([...normalizeNpm(npm), ...normalizeSemgrep(semgrep), ...normalizeOSV(osv), ...normalizeGitleaks(gitleaks)].map((x) => [x.id, x])).values()]
     : [...new Map([
-        ...normalizeNpm(npm && npm.vulnerabilities ? npm : { vulnerabilities: {} }),
+        ...normalizeNpm(isRecord(npm) && isRecord(npm.vulnerabilities) ? npm : { vulnerabilities: {} }),
         ...normalizeSemgrep(semgrep && Array.isArray(semgrep.results) ? semgrep : { results: [] }),
         ...normalizeOSV(osv && Array.isArray(osv.results) ? osv : { results: [] }),
         ...normalizeGitleaks(Array.isArray(gitleaks) ? gitleaks : [])
@@ -154,7 +242,7 @@ async function main() {
   if (!previous || typeof previous !== "object" || Array.isArray(previous)) previous = {};
   const context = {
     sha: clean(process.env.GITHUB_SHA || "unknown", 64),
-    runUrl: clean(process.env.GITHUB_RUN_URL || "GitHub Actions run", 220)
+    runUrl: normalizeRunUrl(process.env.GITHUB_RUN_URL || "")
   };
   const { messages, current } = buildMessages(findings, previous, context, complete);
   const nextState = complete ? current : { ...previous, ...current };
@@ -163,18 +251,28 @@ async function main() {
   if (!process.env.TELEGRAM_BOT_TOKEN || !process.env.TELEGRAM_CHAT_IDS) {
     console.error("Telegram delivery skipped: add TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_IDS to GitHub Actions repository secrets. Scan reports remain available as artifacts.");
     console.log(JSON.stringify({ complete, findings: findings.length, notifications: "not_configured" }));
+    // Fork pull requests do not receive repository secrets by design.
+    if (process.env.GITHUB_EVENT_NAME !== "pull_request") {
+      process.exitCode = 1;
+    }
     return;
   }
-  const additionalSummary = messages.find((message) => message.includes("ADDITIONAL FINDINGS"));
-  const scannerWarning = messages.find((message) => message.includes("SCANNER WARNING"));
-  const deliver = messages.length > MAX_TELEGRAM_FINDINGS
-    ? [...messages.slice(0, MAX_TELEGRAM_FINDINGS - 2), ...[additionalSummary, scannerWarning].filter(Boolean)]
-    : messages;
+  const deliver = limitMessages(messages, process.env.GITHUB_RUN_URL || "");
   for (const message of deliver) await sendTelegram(message);
-  console.log(JSON.stringify({ complete, findings: findings.length, notificationsSent: deliver.length, notificationsDeferred: Math.max(0, messages.length - deliver.length) }));
+  const summaryIncluded = deliver.some((message) => message.includes("ADDITIONAL NOTIFICATIONS"));
+  console.log(JSON.stringify({
+    complete,
+    findings: findings.length,
+    notificationsSent: deliver.length,
+    notificationsDeferred: Math.max(0, messages.length - deliver.length + (summaryIncluded ? 1 : 0))
+  }));
 }
 if (require.main === module) main().catch((error) => {
   console.error("[cyvex-security-report] " + clean(error.message, 220));
   process.exitCode = 1;
 });
-module.exports = { normalizeNpm, normalizeSemgrep, normalizeOSV, normalizeGitleaks, buildMessages };
+module.exports = {
+  normalizeNpm, normalizeSemgrep, normalizeOSV, normalizeGitleaks,
+  normalizeRunUrl, isValidNpmAudit, isValidSemgrepReport,
+  isValidOSVReport, isValidGitleaksReport, buildMessages, limitMessages
+};
