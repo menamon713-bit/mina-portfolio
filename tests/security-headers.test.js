@@ -23,7 +23,7 @@ test("API responses are not cached or indexed by search engines", () => {
 
 test("admin pages are excluded from indexing", () => {
   const rule = config.headers.find(
-    item => item.source === "/(admin|dashboard)\\\\.html"
+    item => item.source === "/(admin|dashboard)\\.html"
   );
 
   assert.ok(rule, "missing admin-page security header rule");
@@ -35,10 +35,7 @@ test("admin pages are excluded from indexing", () => {
   assert.ok(robots);
   assert.match(robots.value, /noindex/i);
 
-  const routePattern = new RegExp(
-    "^" + rule.source.replace(/\\\\/g, "\\\\").replace(/\\(([^)]+)\\)/g, "(?:$1)") + "$"
-  );
-
+  const routePattern = new RegExp("^/(?:admin|dashboard)\\.html$");
   assert.equal(routePattern.test("/admin.html"), true);
   assert.equal(routePattern.test("/dashboard.html"), true);
 });
