@@ -75,13 +75,10 @@ function askHidden(prompt) {
 async function main() {
   const first = await askHidden("Admin password: ");
 
-  if (first.length < MIN_LENGTH) {
-    console.error(`Too short. Use at least ${MIN_LENGTH} characters.`);
-    process.exit(1);
-  }
-
-  if (first.length > MAX_LENGTH || Buffer.byteLength(first, "utf8") > MAX_BYTES) {
-    console.error(`Too long. Use no more than ${MAX_LENGTH} characters or ${MAX_BYTES} UTF-8 bytes.`);
+  if (!validatePasswordLength(first)) {
+    console.error(first.length < MIN_LENGTH
+      ? `Too short. Use at least ${MIN_LENGTH} characters.`
+      : `Too long. Use no more than ${MAX_LENGTH} characters or ${MAX_BYTES} UTF-8 bytes.`);
     process.exit(1);
   }
 
