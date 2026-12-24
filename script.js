@@ -717,7 +717,7 @@
 
     const projectCount = $("#statProjectCount");
     if (projectCount) {
-      projectCount.textContent = "7";
+      projectCount.textContent = String(projectsData.length);
     }
 
     projectsGrid.replaceChildren();
