@@ -2604,3 +2604,87 @@ textarea:focus-visible {
     transition-duration: .01ms !important;
   }
 }
+
+
+/* CYVEX RED TEAM PALETTE — USER APPROVED */
+:root {
+  color-scheme: dark;
+  --bg: #05070B;
+  --bg-secondary: #0A1020;
+  --surface: #101522;
+  --surface-hover: #171F30;
+  --surface-glass: rgba(5, 7, 11, .94);
+  --primary: #DC2626;
+  --primary-hover: #F87171;
+  --primary-soft: rgba(220, 38, 38, .15);
+  --primary-border: rgba(220, 38, 38, .40);
+  --blue: #263B63;
+  --accent: #EF4444;
+  --text: #F8FAFC;
+  --text-secondary: #CBD5E1;
+  --muted: #94A3B8;
+  --border: rgba(148, 163, 184, .15);
+  --border-strong: rgba(148, 163, 184, .27);
+  --success: #22C55E;
+  --shadow: 0 20px 60px rgba(0, 0, 0, .38);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #FFFFFF;
+  --bg-secondary: #F4F7F5;
+  --surface: #FFFFFF;
+  --surface-hover: #F1F5F2;
+  --surface-glass: rgba(255, 255, 255, .96);
+  --primary: #DC2626;
+  --primary-hover: #B91C1C;
+  --primary-soft: rgba(220, 38, 38, .08);
+  --primary-border: rgba(220, 38, 38, .25);
+  --blue: #334155;
+  --accent: #15803D;
+  --text: #111827;
+  --text-secondary: #374151;
+  --muted: #64748B;
+  --border: rgba(15, 23, 42, .10);
+  --border-strong: rgba(15, 23, 42, .17);
+  --success: #15803D;
+  --shadow: 0 16px 42px rgba(15, 23, 42, .08);
+}
+
+.bg-orb-one { background: #DC2626; opacity: .17; }
+.bg-orb-two { background: #172554; opacity: .30; }
+.bg-orb-three { background: #991B1B; opacity: .15; }
+.bg-orb-four { background: #1E3A8A; opacity: .20; }
+.bg-orb-five { background: #7F1D1D; opacity: .13; }
+.bg-orb-six { background: #263B63; opacity: .20; }
+.bg-glow-blue { background: #1E3A8A; opacity: .13; }
+
+[data-theme="light"] .bg-orb-one { background: #DC2626; opacity: .055; }
+[data-theme="light"] .bg-orb-two { background: #16A34A; opacity: .045; }
+[data-theme="light"] .bg-orb-three { background: #B91C1C; opacity: .04; }
+[data-theme="light"] .bg-orb-four { background: #15803D; opacity: .045; }
+[data-theme="light"] .bg-orb-five { background: #EF4444; opacity: .035; }
+[data-theme="light"] .bg-orb-six { background: #16A34A; opacity: .04; }
+[data-theme="light"] .bg-glow-blue { background: #15803D; opacity: .035; }
+
+[data-theme="light"] .nav-link.active,
+[data-theme="light"] .nav-link:hover {
+  color: #B91C1C;
+  background: rgba(220, 38, 38, .08);
+}
+
+[data-theme="light"] .section-kicker,
+[data-theme="light"] .project-category,
+[data-theme="light"] .skill-icon {
+  color: #15803D;
+}
+
+[data-theme="light"] .hero-title span,
+[data-theme="light"] .topbar-logo span,
+[data-theme="light"] .brand-logo span {
+  color: #DC2626;
+}
+
+[data-theme="light"] .status-dot {
+  box-shadow: 0 0 0 4px rgba(21, 128, 61, .12);
+}
