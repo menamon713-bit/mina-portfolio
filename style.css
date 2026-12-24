@@ -2392,27 +2392,7 @@ body > .language-btn {
    Visual-only overrides. Existing layout and behavior retained.
 ========================================================= */
 
-:root {
-  color-scheme: dark;
-  --bg: #070B14;
-  --bg-secondary: #0B1220;
-  --surface: #101A2B;
-  --surface-hover: #16243A;
-  --surface-glass: rgba(11, 18, 32, .92);
-  --primary: #3B82F6;
-  --primary-hover: #60A5FA;
-  --primary-soft: rgba(59, 130, 246, .15);
-  --primary-border: rgba(59, 130, 246, .38);
-  --blue: #38BDF8;
-  --accent: #22D3EE;
-  --text: #F1F5F9;
-  --text-secondary: #B8C6D9;
-  --muted: #8293AA;
-  --border: rgba(148, 163, 184, .13);
-  --border-strong: rgba(148, 163, 184, .24);
-  --success: #34D399;
-  --shadow: 0 20px 60px rgba(0, 0, 0, .32);
-}
+
 
 .bg-orb-one { background: #2563EB; opacity: .19; }
 .bg-orb-two { background: #0EA5E9; opacity: .15; }
