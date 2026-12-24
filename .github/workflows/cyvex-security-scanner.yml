@@ -62,21 +62,49 @@ jobs:
         continue-on-error: true
         shell: bash
         run: |
-          docker run --rm -v "$PWD:/src:ro" -v "$PWD/scanner-output:/reports" ghcr.io/google/osv-scanner:v2.8.1@sha256:d643fe87a1690564aad3675d994a2b602b03ac8284f54ee832b2222d0c0c2612 scan source -r /src --format json --output-file /reports/osv.json || test -s scanner-output/osv.json
+          set -uo pipefail
+          for attempt in 1 2 3; do
+            rm -f scanner-output/osv.json
+            if docker run --rm -v "$PWD:/src:ro" -v "$PWD/scanner-output:/reports" ghcr.io/google/osv-scanner:v2.8.1@sha256:d643fe87a1690564aad3675d994a2b602b03ac8284f54ee832b2222d0c0c2612 scan source -r /src --format json --output-file /reports/osv.json &&
+              jq -e 'type == "object" and (.results | type == "array") and ((.errors // []) | length == 0)' scanner-output/osv.json >/dev/null; then
+              exit 0
+            fi
+            echo "OSV-Scanner attempt $attempt did not produce a valid report."
+            sleep $((attempt * 10))
+          done
+          exit 1
 
       - name: Static analysis with Semgrep
         continue-on-error: true
         shell: bash
         run: |
-          python3 -m pip install --disable-pip-version-check semgrep==1.190.0
-          semgrep scan --config p/javascript --config p/nodejs --json --output scanner-output/semgrep.json --metrics=off || test -s scanner-output/semgrep.json
+          set -uo pipefail
+          for attempt in 1 2 3; do
+            if python3 -m pip install --disable-pip-version-check --retries 3 --timeout 30 semgrep==1.190.0 &&
+              semgrep scan --config p/javascript --config p/nodejs --json --output scanner-output/semgrep.json --metrics=off &&
+              jq -e 'type == "object" and (.results | type == "array") and ((.errors // []) | length == 0)' scanner-output/semgrep.json >/dev/null; then
+              exit 0
+            fi
+            echo "Semgrep attempt $attempt did not produce a valid report."
+            sleep $((attempt * 10))
+          done
+          exit 1
 
       - name: Secret scanning with Gitleaks
         continue-on-error: true
         shell: bash
         run: |
-          mkdir -p scanner-output
-          docker run --rm -v "$PWD:/repo:ro" -v "$PWD/scanner-output:/reports" ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f detect --source=/repo --report-format=json --report-path=/reports/gitleaks.json --exit-code=0
+          set -uo pipefail
+          for attempt in 1 2 3; do
+            rm -f scanner-output/gitleaks.json
+            if docker run --rm -v "$PWD:/repo:ro" -v "$PWD/scanner-output:/reports" ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f detect --source=/repo --report-format=json --report-path=/reports/gitleaks.json --exit-code=0 &&
+              jq -e 'type == "array"' scanner-output/gitleaks.json >/dev/null; then
+              exit 0
+            fi
+            echo "Gitleaks attempt $attempt did not produce a valid report."
+            sleep $((attempt * 10))
+          done
+          exit 1
 
       - name: Validate all scanner reports
         if: always()
