@@ -69,3 +69,45 @@ test("dashboard is served only after a valid non-revoked session", async () => {
     delete process.env.KV_REST_API_TOKEN;
   }
 });
+
+
+test("logout remains available through the consolidated session function", async () => {
+  process.env.ADMIN_SESSION_SECRET = "test-only-secret-with-at-least-32-bytes";
+  delete process.env.ADMIN_SESSION_VERSION;
+  process.env.ADMIN_ALLOWED_ORIGIN = "https://mina-portfolio-pied.vercel.app";
+  process.env.KV_REST_API_URL = "https://redis.example.test";
+  process.env.KV_REST_API_TOKEN = "test-only-token";
+
+  const originalFetch = global.fetch;
+  global.fetch = async () => ({
+    ok: true,
+    async json() { return { result: 1 }; }
+  });
+
+  try {
+    const token = auth.createSession();
+    const res = createResponse();
+
+    await handler({
+      method: "POST",
+      query: { view: "logout" },
+      headers: {
+        cookie: "mash_admin_session=" + token,
+        origin: "https://mina-portfolio-pied.vercel.app",
+        "sec-fetch-site": "same-origin"
+      }
+    }, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.body, { success: true });
+    const cookies = res.getHeader("Set-Cookie");
+    assert.equal(cookies.length, 2);
+    assert.match(cookies[0], /mash_admin_session=.*Max-Age=0/);
+    assert.match(cookies[1], /mash_admin_dashboard=.*Max-Age=0/);
+  } finally {
+    global.fetch = originalFetch;
+    delete process.env.ADMIN_ALLOWED_ORIGIN;
+    delete process.env.KV_REST_API_URL;
+    delete process.env.KV_REST_API_TOKEN;
+  }
+});
