@@ -532,7 +532,7 @@
     try {
       path = decodeURIComponent(location.pathname);
     } catch {
-      return "";
+      return INVALID_ROUTE;
     }
 
     path = path.replace(/\/+$/, "");
@@ -544,7 +544,7 @@
     const match = path.match(/^\/([^/]+)$/);
 
     if (!match || !SLUG_PATTERN.test(match[1])) {
-      return "";
+      return INVALID_ROUTE;
     }
 
     const slug = match[1].toLowerCase();
