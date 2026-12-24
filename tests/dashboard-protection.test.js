@@ -30,6 +30,14 @@ test("dashboard URL is rewritten to the existing authenticated session function"
   );
 });
 
+test("API route count stays within the Hobby plan function limit", () => {
+  const apiRoot = path.join(root, "api");
+  const adminRoot = path.join(apiRoot, "admin");
+  const count = fs.readdirSync(apiRoot).filter((name) => name.endsWith(".js")).length +
+    fs.readdirSync(adminRoot).filter((name) => name.endsWith(".js")).length;
+  assert.equal(count, 12);
+});
+
 test("private dashboard markup does not disclose environment variable names", () => {
   const html = fs.readFileSync(
     path.join(root, "api", "_lib", "private", "dashboard.html"),
