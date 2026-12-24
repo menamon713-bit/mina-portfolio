@@ -62,8 +62,11 @@ async function recordSuspiciousProbe(req, category) {
   const clientKey = getClientKey(req);
   if (!clientKey) return;
 
+  const hmacKey = process.env.KV_REST_API_TOKEN;
+  if (typeof hmacKey !== "string" || hmacKey.length < 16) return;
+
   const sourceDigest = crypto
-    .createHash("sha256")
+    .createHmac("sha256", hmacKey)
     .update(clientKey, "utf8")
     .digest("hex");
 
