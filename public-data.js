@@ -488,27 +488,33 @@
   // Load website data
   // ==============================
 
-  async function loadWebsiteData() {
-    try {
-      const response = await fetch(
+  function getWebsiteDataPromise() {
+    if (!window.__MASH_SITE_DATA_PROMISE__) {
+      window.__MASH_SITE_DATA_PROMISE__ = fetch(
         "/api/health?resource=site-data",
         {
           method: "GET",
-          headers: {
-            Accept: "application/json"
-          },
+          headers: { Accept: "application/json" },
           credentials: "same-origin",
           cache: "no-store"
         }
-      );
+      ).then(async response => {
+        if (!response.ok) {
+          throw new Error(`Website data request failed: ${response.status}`);
+        }
 
-      if (!response.ok) {
-        throw new Error(
-          `Website data request failed: ${response.status}`
-        );
-      }
+        return response.json();
+      });
+    }
 
-      const result = await response.json();
+    return window.__MASH_SITE_DATA_PROMISE__;
+  }
+
+  window.__MASH_GET_SITE_DATA__ = getWebsiteDataPromise;
+
+  async function loadWebsiteData() {
+    try {
+      const result = await getWebsiteDataPromise();
 
       if (!result || result.success !== true) {
         throw new Error("Invalid website data response.");

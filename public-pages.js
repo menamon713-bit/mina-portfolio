@@ -8,6 +8,7 @@
   const MAX_CONTENT_LENGTH = 30000;
   const SLUG_PATTERN = /^[a-zA-Z0-9_-]{1,100}$/;
   const SECTION_SLUGS = new Set(["home", "about", "skills", "projects", "contact"]);
+  const INVALID_ROUTE = "__mash_invalid_route__";
 
   let pages = [];
   let seoEntries = [];
@@ -73,6 +74,16 @@
     }
   }
 
+  function setRobots(content) {
+    setMeta('meta[name="robots"]', "content", content);
+    setMeta('meta[name="googlebot"]', "content", content);
+  }
+
+  function clearCanonical() {
+    const canonical = $("link[rel='canonical']");
+    canonical?.remove();
+  }
+
   function setMeta(selector, attribute, value) {
     if (!value) return;
 
@@ -135,9 +146,31 @@
     const defaultCanonical =
       new URL(location.pathname, location.origin).href;
 
-    const canonicalUrl =
-      getSameOriginUrl(seo && seo.canonical_url) ||
-      defaultCanonical;
+    const suppliedCanonical = getSameOriginUrl(
+      seo && seo.canonical_url
+    );
+    let canonicalUrl = defaultCanonical;
+
+    if (suppliedCanonical) {
+      try {
+        const candidate = new URL(suppliedCanonical);
+        const expectedPath = `/${encodeURIComponent(page.slug)}`;
+        const candidatePath = candidate.pathname.replace(/\/+$/, "");
+
+        if (
+          candidate.origin === location.origin &&
+          !candidate.search &&
+          !candidate.hash &&
+          candidatePath === expectedPath
+        ) {
+          canonicalUrl = candidate.href;
+        }
+      } catch {
+        // Keep the current page URL as the canonical fallback.
+      }
+    }
+
+    setRobots("index, follow");
 
     setMeta(
       'meta[property="og:url"]',
@@ -417,6 +450,8 @@
     );
 
     if (!page) {
+      setRobots("noindex, follow");
+      clearCanonical();
       showMessage(
         language() === "ar"
           ? "الصفحة غير موجودة"
@@ -497,7 +532,7 @@
     try {
       path = decodeURIComponent(location.pathname);
     } catch {
-      return "";
+      return INVALID_ROUTE;
     }
 
     path = path.replace(/\/+$/, "");
@@ -509,7 +544,7 @@
     const match = path.match(/^\/([^/]+)$/);
 
     if (!match || !SLUG_PATTERN.test(match[1])) {
-      return "";
+      return INVALID_ROUTE;
     }
 
     const slug = match[1].toLowerCase();
@@ -528,7 +563,7 @@
       return "";
     }
 
-    return match[1];
+    return slug;
   }
 
   async function loadPublicPages() {
@@ -540,23 +575,25 @@
     currentSlug = getCurrentSlug();
 
     try {
-      const response = await fetch(
-        "/api/health?resource=site-data",
-        {
-          method: "GET",
-          headers: {
-            Accept: "application/json"
-          },
-          credentials: "same-origin",
-          cache: "no-store"
-        }
-      );
+      const result = typeof window.__MASH_GET_SITE_DATA__ === "function"
+        ? await window.__MASH_GET_SITE_DATA__()
+        : await (async () => {
+            const response = await fetch(
+              "/api/health?resource=site-data",
+              {
+                method: "GET",
+                headers: { Accept: "application/json" },
+                credentials: "same-origin",
+                cache: "no-store"
+              }
+            );
 
-      if (!response.ok) {
-        throw new Error("Public pages request failed.");
-      }
+            if (!response.ok) {
+              throw new Error("Public pages request failed.");
+            }
 
-      const result = await response.json();
+            return response.json();
+          })();
 if (result && result.maintenanceMode === true) {
   window.__MASH_MAINTENANCE__ = true;
   window.showMashMaintenance?.();
