@@ -9,12 +9,12 @@
   --surface: #17191E;
   --surface-hover: #20232A;
   --surface-glass: rgba(17, 19, 24, .9);
-  --primary: #C1121F;
-  --primary-hover: #FF303F;
-  --primary-soft: rgba(193, 18, 31, .14);
-  --primary-border: rgba(193, 18, 31, .34);
-  --blue: #FF6B35;
-  --accent: #FF6B35;
+  --primary: #3B82F6;
+  --primary-hover: #60A5FA;
+  --primary-soft: rgba(59, 130, 246, .14);
+  --primary-border: rgba(59, 130, 246, .34);
+  --blue: #22D3EE;
+  --accent: #22D3EE;
   --text: #E5E7EB;
   --text-secondary: #B7C0CC;
   --muted: #78818E;
@@ -165,7 +165,7 @@ html[lang="en"] .project-category {
   height: 320px;
   top: 5%;
   inset-inline-start: 5%;
-  background: #ff304b;
+  background: #2563EB;
   opacity: .16;
 }
 
@@ -174,7 +174,7 @@ html[lang="en"] .project-category {
   height: 300px;
   bottom: 5%;
   inset-inline-end: 5%;
-  background: #C1121F;
+  background: #3B82F6;
   opacity: .13;
   animation-delay: -5s;
 }
@@ -184,7 +184,7 @@ html[lang="en"] .project-category {
   height: 190px;
   top: 42%;
   inset-inline-start: 42%;
-  background: #ff304b;
+  background: #2563EB;
   opacity: .1;
   animation-delay: -8s;
 }
@@ -194,7 +194,7 @@ html[lang="en"] .project-category {
   height: 150px;
   top: 15%;
   inset-inline-end: 20%;
-  background: #FF6B35;
+  background: #22D3EE;
   opacity: .12;
   animation-delay: -3s;
 }
@@ -204,7 +204,7 @@ html[lang="en"] .project-category {
   height: 220px;
   bottom: 12%;
   inset-inline-start: 25%;
-  background: #e51f3b;
+  background: #1D4ED8;
   opacity: .1;
   animation-delay: -11s;
 }
@@ -214,7 +214,7 @@ html[lang="en"] .project-category {
   height: 130px;
   top: 65%;
   inset-inline-end: 35%;
-  background: #FF303F;
+  background: #60A5FA;
   opacity: .11;
   animation-delay: -7s;
 }
@@ -230,7 +230,7 @@ html[lang="en"] .project-category {
 .bg-glow-blue {
   bottom: 0;
   inset-inline-end: -180px;
-  background: #C1121F;
+  background: #3B82F6;
   animation-delay: -4s;
 }
 
@@ -483,7 +483,7 @@ html[lang="en"] .project-category {
   border-radius: 50%;
   font-size: 1.15rem;
   font-weight: 700;
-  box-shadow: 0 7px 22px rgba(255, 48, 75, .2);
+  box-shadow: 0 7px 22px rgba(37, 99, 235, .2);
   transition: transform .2s ease, background .2s ease, box-shadow .2s ease;
 }
 
@@ -495,7 +495,7 @@ html[lang="en"] .project-category {
   color: #fff;
   background: var(--primary-hover);
   transform: translateY(-3px);
-  box-shadow: 0 10px 28px rgba(255, 48, 75, .32);
+  box-shadow: 0 10px 28px rgba(37, 99, 235, .32);
 }
 
 .cv-btn:active {
@@ -1712,12 +1712,12 @@ body.modal-open {
   background: var(--primary-soft);
   border-color: var(--primary);
   transform: translateY(-5px);
-  box-shadow: 0 8px 22px rgba(193, 18, 31, .18);
+  box-shadow: 0 8px 22px rgba(59, 130, 246, .18);
 }
 
 /* Preserve the original Facebook hover appearance. */
 .contact-social-facebook:hover {
-  box-shadow: 0 8px 22px rgba(255, 48, 75, .13);
+  box-shadow: 0 8px 22px rgba(37, 99, 235, .13);
 }
 
 .contact-social-link:active {
@@ -2195,35 +2195,35 @@ body > .language-btn {
   width: 100%;
   max-width: 650px;
   padding: 45px 25px;
-  border: 1px solid rgba(255, 0, 60, .55);
+  border: 1px solid rgba(59, 130, 246, .55);
   border-radius: 18px;
   background: linear-gradient(145deg, #101010, #080808);
   box-shadow:
-    0 0 20px rgba(255, 0, 60, .18),
-    inset 0 0 20px rgba(255, 0, 60, .04);
+    0 0 20px rgba(59, 130, 246, .18),
+    inset 0 0 20px rgba(59, 130, 246, .04);
 }
 
 #maintenanceView .maintenance-brand {
-  color: #ff1744;
+  color: #3B82F6;
   font-size: 17px;
   font-weight: 800;
   letter-spacing: 4px;
   margin-bottom: 35px;
-  text-shadow: 0 0 12px #ff1744;
+  text-shadow: 0 0 12px #3B82F6;
 }
 
 #maintenanceView .maintenance-icon {
   font-size: 55px;
-  color: #ff1744;
+  color: #3B82F6;
   margin-bottom: 22px;
-  text-shadow: 0 0 20px rgba(255, 23, 68, .8);
+  text-shadow: 0 0 20px rgba(59, 130, 246, .8);
 }
 
 #maintenanceView h1 {
-  color: #ff1744;
+  color: #3B82F6;
   font-size: clamp(25px, 5vw, 38px);
   margin: 0 0 20px;
-  text-shadow: 0 0 14px rgba(255, 23, 68, .45);
+  text-shadow: 0 0 14px rgba(59, 130, 246, .45);
 }
 
 #maintenanceView p {
@@ -2238,8 +2238,8 @@ body > .language-btn {
   height: 3px;
   margin: 30px auto 0;
   border-radius: 5px;
-  background: #ff1744;
-  box-shadow: 0 0 15px #ff1744;
+  background: #3B82F6;
+  box-shadow: 0 0 15px #3B82F6;
 }
 
 @media (max-width: 480px) {
@@ -2347,7 +2347,7 @@ body > .language-btn {
 }
 .cyvex-chat-message.bot { align-self: flex-start; background: var(--bg-secondary); }
 .cyvex-chat-message.user {
-  align-self: flex-end; color: #fff; background: #5B2028;
+  align-self: flex-end; color: #fff; background: #1E3A8A;
   border-color: transparent;
 }
 .cyvex-chat-chips {
