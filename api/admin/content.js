@@ -549,10 +549,6 @@ module.exports = async function handler(req, res) {
       return await handleAuditLogs(sql, req, res);
     }
 
-    if (resource !== undefined && resource !== "") {
-      return sendError(res, 400, "Invalid resource.");
-    }
-
     if (req.method === "GET") {
       const rows = await adminQuery(sql, sql`
         SELECT
