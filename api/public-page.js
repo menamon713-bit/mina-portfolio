@@ -5,6 +5,11 @@ const path = require("path");
 const { neon } = require("@neondatabase/serverless");
 const { getClientKey } = require("./_lib/client-ip");
 const { consume } = require("./_lib/rate-limit");
+const {
+  classifyProbe,
+  sendDecoy404,
+  recordSuspiciousProbe
+} = require("./_lib/deception");
 
 const RESERVED_SECTIONS = new Set([
   "home",
@@ -87,13 +92,21 @@ module.exports = async function handler(req, res) {
     typeof slug !== "string" ||
     !/^[a-zA-Z0-9_-]{1,100}$/.test(slug)
   ) {
-    return sendError(res, 404, "Page not found.");
+    return sendDecoy404(res);
   }
 
   const normalizedSlug = slug.toLowerCase();
 
   if (RESERVED_SECTIONS.has(normalizedSlug)) {
     return servePortfolioShell(res);
+  }
+
+  const probeCategory = classifyProbe(normalizedSlug);
+
+  if (probeCategory) {
+    if (!(await allowRequest(req, res))) return;
+    await recordSuspiciousProbe(req, probeCategory);
+    return sendDecoy404(res);
   }
 
   if (!(await allowRequest(req, res))) return;
@@ -115,7 +128,7 @@ module.exports = async function handler(req, res) {
     `;
 
     if (!rows.length) {
-      return sendError(res, 404, "Page not found.");
+      return sendDecoy404(res);
     }
 
     return servePortfolioShell(res);
