@@ -462,7 +462,7 @@ html[lang="en"] .project-category {
   border-radius: 50%;
   font-size: 1.15rem;
   font-weight: 700;
-  box-shadow: 0 7px 22px rgba(37, 99, 235, .2);
+  box-shadow: 0 7px 22px rgba(220, 38, 38, .2);
   transition: transform .2s ease, background .2s ease, box-shadow .2s ease;
 }
 
@@ -474,7 +474,7 @@ html[lang="en"] .project-category {
   color: #fff;
   background: var(--primary-hover);
   transform: translateY(-3px);
-  box-shadow: 0 10px 28px rgba(37, 99, 235, .32);
+  box-shadow: 0 10px 28px rgba(220, 38, 38, .32);
 }
 
 .cv-btn:active {
@@ -1038,7 +1038,7 @@ html[lang="en"] .project-category {
 
 .malware-visual {
   background:
-    radial-gradient(circle at 70% 30%,rgba(102,140,255,.22),transparent 45%),
+    radial-gradient(circle at 70% 30%,rgba(38, 59, 99, .22),transparent 45%),
     linear-gradient(135deg,#101725,#0b1220);
 }
 
@@ -1696,7 +1696,7 @@ body.modal-open {
 
 /* Preserve the original Facebook hover appearance. */
 .contact-social-facebook:hover {
-  box-shadow: 0 8px 22px rgba(37, 99, 235, .13);
+  box-shadow: 0 8px 22px rgba(220, 38, 38, .13);
 }
 
 .contact-social-link:active {
@@ -2451,7 +2451,7 @@ body > .language-btn {
 .project-card:hover {
   transform: translateY(-4px);
   border-color: var(--primary-border);
-  box-shadow: 0 18px 42px rgba(37, 99, 235, .12);
+  box-shadow: 0 18px 42px rgba(220, 38, 38, .12);
 }
 
 .primary-btn,
@@ -2462,12 +2462,12 @@ body > .language-btn {
 }
 
 .primary-btn {
-  box-shadow: 0 8px 24px rgba(37, 99, 235, .20);
+  box-shadow: 0 8px 24px rgba(220, 38, 38, .20);
 }
 
 .primary-btn:hover,
 .cv-btn:hover {
-  box-shadow: 0 12px 30px rgba(37, 99, 235, .26);
+  box-shadow: 0 12px 30px rgba(220, 38, 38, .26);
 }
 
 .nav-link.active,
