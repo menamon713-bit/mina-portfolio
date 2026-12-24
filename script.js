@@ -907,7 +907,6 @@
   /* LANGUAGE */
 
   const languageToggle = $("#languageToggle");
-  const themeToggle = $("#themeToggle");
 
   function translateElement(element, value) {
     if (!element || typeof value !== "string") return;
@@ -1084,43 +1083,11 @@
     );
   });
 
-   /* THEME */
-
-  function setTheme(theme) {
-    const selectedTheme =
-      theme === "light" ? "light" : "dark";
-
-    html.dataset.theme = selectedTheme;
-
-    if (themeToggle) {
-      themeToggle.textContent =
-        selectedTheme === "dark" ? "☀️" : "🌙";
-
-      const dictionary = currentDictionary();
-
-      themeToggle.setAttribute(
-        "aria-label",
-        dictionary.changeTheme
-      );
-
-      themeToggle.title = dictionary.changeTheme;
-
-      themeToggle.setAttribute(
-        "aria-pressed",
-        String(selectedTheme === "light")
-      );
-    }
-
-    safeStorage.set("mash-theme", selectedTheme);
+  /* THEME — DARK ONLY */
+  function setTheme() {
+    html.dataset.theme = "dark";
+    safeStorage.set("mash-theme", "dark");
   }
-
-  themeToggle?.addEventListener("click", () => {
-    setTheme(
-      html.dataset.theme === "dark"
-        ? "light"
-        : "dark"
-    );
-  });
 
   /* SIDEBAR */
 
@@ -1617,12 +1584,7 @@
       "ar"
     );
 
-    const savedTheme = safeStorage.get(
-      "mash-theme",
-      html.dataset.theme || "dark"
-    );
-
-    setTheme(savedTheme);
+    setTheme();
     setLanguage(savedLanguage);
 
     const initialPage = (() => {
