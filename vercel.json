@@ -119,7 +119,12 @@
     },
     {
       "source": "/:slug",
-      "destination": "/"
+      "destination": "/api/public-page?slug=:slug"
     }
-  ]
+  ],
+  "functions": {
+    "api/public-page.js": {
+      "includeFiles": "index.html"
+    }
+  }
 }
