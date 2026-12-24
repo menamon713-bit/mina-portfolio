@@ -304,7 +304,7 @@ async function handlePrivacyPolicy(sql, req, res) {
   <meta name="robots" content="noindex, follow">
   <link rel="canonical" href="${canonical}">
   <link rel="stylesheet" href="/style.css?v=26">
-  <meta name="theme-color" content="#070b14">
+  <meta name="theme-color" content="#05070B">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="M.A.S.H CYVEX">
   <meta property="og:title" content="${escapeHtml(title)}">
