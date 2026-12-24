@@ -4,6 +4,7 @@ const crypto = require("crypto");
 const { hit, peek } = require("./rate-limit");
 
 const COOKIE_NAME = "mash_admin_session";
+const DASHBOARD_COOKIE_NAME = "mash_admin_dashboard";
 const SESSION_SECONDS = 2 * 60 * 60;
 const CLOCK_SKEW_MS = 60 * 1000;
 const MAX_TOKEN_LENGTH = 2048;
@@ -130,7 +131,7 @@ function verifySession(token) {
   }
 }
 
-function getCookie(req) {
+function getNamedCookie(req, cookieName) {
   const header = req?.headers?.cookie;
 
   if (
@@ -140,7 +141,7 @@ function getCookie(req) {
     return null;
   }
 
-  let session = null;
+  let valueFound = null;
 
   for (const item of header.split(";")) {
     const index = item.indexOf("=");
@@ -150,13 +151,21 @@ function getCookie(req) {
     const name = item.slice(0, index).trim();
     const value = item.slice(index + 1).trim();
 
-    if (name !== COOKIE_NAME) continue;
-    if (session !== null) return null;
+    if (name !== cookieName) continue;
+    if (valueFound !== null) return null;
 
-    session = value;
+    valueFound = value;
   }
 
-  return session;
+  return valueFound;
+}
+
+function getCookie(req) {
+  return getNamedCookie(req, COOKIE_NAME);
+}
+
+function getDashboardCookie(req) {
+  return getNamedCookie(req, DASHBOARD_COOKIE_NAME);
 }
 
 function getRevocationKey(token) {
@@ -177,6 +186,13 @@ async function revokeSession(token) {
   );
 
   return true;
+}
+
+async function isSessionActive(token) {
+  if (!verifySession(token)) return false;
+
+  const revoked = await peek(getRevocationKey(token));
+  return revoked === 0;
 }
 
 function appendSetCookie(res, cookie) {
@@ -208,6 +224,11 @@ function setSessionCookie(res, token) {
     res,
     `${COOKIE_NAME}=${token}; HttpOnly; Secure; SameSite=Strict; Path=/api/admin; Max-Age=${SESSION_SECONDS}`
   );
+
+  appendSetCookie(
+    res,
+    `${DASHBOARD_COOKIE_NAME}=${token}; HttpOnly; Secure; SameSite=Strict; Path=/dashboard.html; Max-Age=${SESSION_SECONDS}`
+  );
 }
 
 function clearSessionCookie(res) {
@@ -216,6 +237,11 @@ function clearSessionCookie(res) {
   appendSetCookie(
     res,
     `${COOKIE_NAME}=; HttpOnly; Secure; SameSite=Strict; Path=/api/admin; Max-Age=0`
+  );
+
+  appendSetCookie(
+    res,
+    `${DASHBOARD_COOKIE_NAME}=; HttpOnly; Secure; SameSite=Strict; Path=/dashboard.html; Max-Age=0`
   );
 }
 
@@ -332,6 +358,8 @@ module.exports = {
   createSession,
   verifySession,
   getCookie,
+  getDashboardCookie,
+  isSessionActive,
   revokeSession,
   setSessionCookie,
   clearSessionCookie,
