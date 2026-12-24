@@ -114,6 +114,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/admin/logout",
+      "destination": "/api/admin/session?view=logout"
+    },
+    {
       "source": "/dashboard.html",
       "destination": "/api/admin/session?view=dashboard"
     },
