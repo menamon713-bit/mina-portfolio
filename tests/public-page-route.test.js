@@ -67,4 +67,6 @@ test("probe classifier ignores ordinary portfolio slugs", () => {
   assert.equal(classifyProbe("contact"), null);
   assert.equal(classifyProbe(""), null);
   assert.equal(classifyProbe(null), null);
+  assert.equal(classifyProbe("x".repeat(101)), null);
+  assert.equal(classifyProbe("nested/path"), null);
 });
