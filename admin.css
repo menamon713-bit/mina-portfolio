@@ -7,15 +7,15 @@
 --text: #f1f3f6;
 --muted: #929baa;
 
---accent: #4f83ff;
---accent-hover: #3268e8;
---accent-soft: rgba(79, 131, 255, .14);
+--accent: #dc2626;
+--accent-hover: #f87171;
+--accent-soft: rgba(220, 38, 38, .14);
 
---blue: #3478c9;
---blue-soft: rgba(52, 120, 201, .13);
+--blue: #263b63;
+--blue-soft: rgba(38, 59, 99, .13);
 
 --success: #35bd91;
---info: #62a8e8;
+--info: #93c5fd;
 
 --radius: 14px;
 --sidebar-width: 255px;
@@ -76,12 +76,12 @@ padding: 22px;
 background:
 radial-gradient(
 ellipse at 50% 15%,
-rgba(79, 131, 255, .08),
+rgba(220, 38, 38, .08),
 transparent 55%
 ),
 radial-gradient(
 ellipse at 85% 90%,
-rgba(52, 120, 201, .08),
+rgba(38, 59, 99, .08),
 transparent 45%
 ),
 var(--bg);
@@ -98,7 +98,7 @@ border-radius: 19px;
 
 box-shadow:
 0 25px 70px rgba(0, 0, 0, .4),
-0 0 35px rgba(79, 131, 255, .04);
+0 0 35px rgba(220, 38, 38, .04);
 }
 
 .brand {
@@ -114,7 +114,7 @@ align-items: center;
 justify-content: center;
 margin: 0 auto 17px;
 
-border: 1px solid rgba(79, 131, 255, .4);
+border: 1px solid rgba(220, 38, 38, .4);
 border-radius: 17px;
 
 background: var(--accent-soft);
@@ -123,7 +123,7 @@ color: var(--accent);
 font-size: 28px;
 font-weight: 800;
 
-box-shadow: 0 0 30px rgba(79, 131, 255, .12);
+box-shadow: 0 0 30px rgba(220, 38, 38, .12);
 }
 
 .brand h1 {
@@ -228,7 +228,7 @@ transition: background .2s, transform .2s, box-shadow .2s;
 
 .primary-btn:hover {
 background: var(--accent-hover);
-box-shadow: 0 7px 22px rgba(79, 131, 255, .2);
+box-shadow: 0 7px 22px rgba(220, 38, 38, .2);
 }
 
 .primary-btn:active {
