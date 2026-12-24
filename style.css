@@ -2406,3 +2406,201 @@ body > .language-btn {
 .security-case-steps li::marker{color:var(--primary);font-weight:800}
 .security-case-confidential{margin:0;padding:12px 14px;background:var(--bg-secondary);border-inline-start:2px solid var(--primary);border-radius:8px;font-size:.75rem}
 @media(max-width:420px){.security-case-metrics{gap:8px}.security-case-metric{padding:12px 10px}}
+
+
+/* =========================================================
+   CYVEX DESIGN SYSTEM REFRESH — 2026-12-24
+   Visual-only overrides. Existing layout and behavior retained.
+========================================================= */
+
+:root {
+  color-scheme: dark;
+  --bg: #070B14;
+  --bg-secondary: #0B1220;
+  --surface: #101A2B;
+  --surface-hover: #16243A;
+  --surface-glass: rgba(11, 18, 32, .92);
+  --primary: #3B82F6;
+  --primary-hover: #60A5FA;
+  --primary-soft: rgba(59, 130, 246, .15);
+  --primary-border: rgba(59, 130, 246, .38);
+  --blue: #38BDF8;
+  --accent: #22D3EE;
+  --text: #F1F5F9;
+  --text-secondary: #B8C6D9;
+  --muted: #8293AA;
+  --border: rgba(148, 163, 184, .13);
+  --border-strong: rgba(148, 163, 184, .24);
+  --success: #34D399;
+  --shadow: 0 20px 60px rgba(0, 0, 0, .32);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #F4F7FC;
+  --bg-secondary: #EAF0F8;
+  --surface: #FFFFFF;
+  --surface-hover: #F0F5FC;
+  --surface-glass: rgba(255, 255, 255, .94);
+  --primary: #2563EB;
+  --primary-hover: #1D4ED8;
+  --primary-soft: rgba(37, 99, 235, .09);
+  --primary-border: rgba(37, 99, 235, .25);
+  --blue: #0284C7;
+  --accent: #0891B2;
+  --text: #101828;
+  --text-secondary: #475569;
+  --muted: #64748B;
+  --border: rgba(15, 23, 42, .09);
+  --border-strong: rgba(15, 23, 42, .16);
+  --success: #059669;
+  --shadow: 0 18px 48px rgba(15, 23, 42, .09);
+}
+
+.bg-orb-one { background: #2563EB; opacity: .19; }
+.bg-orb-two { background: #0EA5E9; opacity: .15; }
+.bg-orb-three { background: #38BDF8; opacity: .12; }
+.bg-orb-four { background: #6366F1; opacity: .13; }
+.bg-orb-five { background: #1D4ED8; opacity: .11; }
+.bg-orb-six { background: #22D3EE; opacity: .12; }
+.bg-glow-blue { background: #2563EB; opacity: .10; }
+
+[data-theme="light"] .bg-grid { opacity: .22; }
+[data-theme="light"] .bg-orb,
+[data-theme="light"] .bg-glow { opacity: .07; }
+[data-theme="light"] .bg-glow-blue { opacity: .045; }
+
+.topbar,
+.sidebar,
+.profile-card,
+.stat-card,
+.focus-card,
+.about-card,
+.value-card,
+.skill-card,
+.project-card,
+.contact-card,
+.modal-content {
+  border-color: var(--border);
+}
+
+.topbar {
+  background: var(--surface-glass);
+  border-bottom-color: var(--border);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.sidebar {
+  background: var(--surface-glass);
+  border-inline-end: 1px solid var(--border);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.profile-card,
+.stat-card,
+.focus-card,
+.about-card,
+.value-card,
+.skill-card,
+.project-card,
+.contact-card {
+  background: linear-gradient(145deg, var(--surface), var(--bg-secondary));
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, .10);
+  transition: border-color .22s ease, transform .22s ease, box-shadow .22s ease;
+}
+
+.stat-card:hover,
+.focus-card:hover,
+.value-card:hover,
+.skill-card:hover,
+.project-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--primary-border);
+  box-shadow: 0 18px 42px rgba(37, 99, 235, .12);
+}
+
+[data-theme="light"] .profile-card,
+[data-theme="light"] .stat-card,
+[data-theme="light"] .focus-card,
+[data-theme="light"] .about-card,
+[data-theme="light"] .value-card,
+[data-theme="light"] .skill-card,
+[data-theme="light"] .project-card,
+[data-theme="light"] .contact-card {
+  box-shadow: 0 12px 34px rgba(15, 23, 42, .055);
+}
+
+.primary-btn,
+.cv-btn,
+.theme-btn,
+.language-btn {
+  transition: transform .2s ease, background-color .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+
+.primary-btn {
+  box-shadow: 0 8px 24px rgba(37, 99, 235, .20);
+}
+
+.primary-btn:hover,
+.cv-btn:hover {
+  box-shadow: 0 12px 30px rgba(37, 99, 235, .26);
+}
+
+.nav-link.active,
+.nav-link:hover {
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+}
+
+.section-kicker,
+.project-category,
+.skill-icon {
+  color: var(--blue);
+}
+
+.hero-title span,
+.topbar-logo span,
+.brand-logo span {
+  color: var(--primary-hover);
+}
+
+.status-dot {
+  box-shadow: 0 0 0 4px rgba(52, 211, 153, .12);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline-color: var(--blue);
+  outline-offset: 3px;
+}
+
+::selection {
+  color: #FFFFFF;
+  background: #2563EB;
+}
+
+@media (hover: none) {
+  .stat-card:hover,
+  .focus-card:hover,
+  .value-card:hover,
+  .skill-card:hover,
+  .project-card:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
