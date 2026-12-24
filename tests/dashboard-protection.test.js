@@ -45,3 +45,16 @@ test("private dashboard markup does not disclose environment variable names", ()
   );
   assert.doesNotMatch(html, /ADMIN_PASSWORD_HASH|ADMIN_SESSION_VERSION/);
 });
+
+test("custom 404 page exists and file-like paths are not rewritten to the portfolio shell", () => {
+  const html = fs.readFileSync(path.join(root, "404.html"), "utf8");
+  assert.match(html, /الصفحة غير موجودة/);
+  assert.match(html, /name="robots" content="noindex, nofollow, noarchive"/);
+  assert.equal(
+    config.rewrites.some((item) =>
+      item.destination === "/index.html" ||
+      item.destination === "/"
+    ),
+    false
+  );
+});
