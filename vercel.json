@@ -106,6 +106,10 @@
   ],
   "rewrites": [
     {
+      "source": "/dashboard.html",
+      "destination": "/api/admin/session?view=dashboard"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/health?resource=sitemap"
     },
@@ -125,6 +129,9 @@
   "functions": {
     "api/public-page.js": {
       "includeFiles": "index.html"
+    },
+    "api/admin/session.js": {
+      "includeFiles": "dashboard.html"
     }
   }
 }
