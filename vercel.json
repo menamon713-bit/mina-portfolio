@@ -131,7 +131,7 @@
       "includeFiles": "index.html"
     },
     "api/admin/session.js": {
-      "includeFiles": "dashboard.html"
+      "includeFiles": "api/_lib/private/dashboard.html"
     }
   }
 }
