@@ -2631,11 +2631,11 @@ textarea:focus-visible {
 
 [data-theme="light"] {
   color-scheme: light;
-  --bg: #FFFFFF;
-  --bg-secondary: #F4F7F5;
-  --surface: #FFFFFF;
-  --surface-hover: #F1F5F2;
-  --surface-glass: rgba(255, 255, 255, .96);
+  --bg: #F3EBDD;
+  --bg-secondary: #EDE3D2;
+  --surface: #FFFDF8;
+  --surface-hover: #F7F0E4;
+  --surface-glass: rgba(255, 252, 245, .96);
   --primary: #DC2626;
   --primary-hover: #B91C1C;
   --primary-soft: rgba(220, 38, 38, .08);
