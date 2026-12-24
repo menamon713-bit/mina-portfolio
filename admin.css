@@ -176,7 +176,54 @@ font-weight: 600;
 }
 
 .password-wrapper {
+position: relative;
 width: 100%;
+}
+
+.password-wrapper input {
+padding-left: 48px;
+}
+
+.password-toggle {
+position: absolute;
+left: 10px;
+top: 50%;
+transform: translateY(-50%);
+width: 34px;
+height: 34px;
+display: grid;
+place-items: center;
+padding: 6px;
+border: 0;
+border-radius: 7px;
+background: transparent;
+color: #9aa8ba;
+cursor: pointer;
+}
+
+.password-toggle:hover,
+.password-toggle:focus-visible {
+color: var(--accent);
+background: rgba(125, 174, 255, .08);
+outline: none;
+}
+
+.password-toggle svg {
+width: 20px;
+height: 20px;
+fill: none;
+stroke: currentColor;
+stroke-width: 1.7;
+stroke-linecap: round;
+stroke-linejoin: round;
+}
+
+.password-toggle .eye-slash {
+display: none;
+}
+
+.password-toggle[aria-pressed="true"] .eye-slash {
+display: block;
 }
 
 .login-card input {
