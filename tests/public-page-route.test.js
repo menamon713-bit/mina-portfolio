@@ -37,3 +37,21 @@ test("public page route rejects missing slugs without database access", async ()
   assert.equal(res.statusCode, 404);
   assert.equal(res.body, "Page not found.");
 });
+
+test("public page route rejects file-like paths instead of returning the portfolio shell", async () => {
+  for (const slug of [
+    "package.json",
+    "backup.sql",
+    "dump.sql",
+    "server.js",
+    "swagger.json",
+    "openapi.json",
+    ".DS_Store"
+  ]) {
+    const res = response();
+    await handler({ method: "GET", query: { slug }, headers: {} }, res);
+    assert.equal(res.statusCode, 404, slug);
+    assert.equal(res.body, "Page not found.", slug);
+    assert.equal(res.headers["X-Robots-Tag"], "noindex, nofollow, noarchive");
+  }
+});

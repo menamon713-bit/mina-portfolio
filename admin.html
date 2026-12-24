@@ -51,6 +51,20 @@
             minlength="1"
             maxlength="512"
           >
+          <button
+            class="password-toggle"
+            id="togglePasswordVisibility"
+            type="button"
+            aria-label="إظهار كلمة المرور"
+            aria-pressed="false"
+            title="إظهار كلمة المرور"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+              <path class="eye-slash" d="M4 20 20 4"></path>
+            </svg>
+          </button>
         </div>
 
         <label for="totpCode" class="totp-label">

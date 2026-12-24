@@ -5,6 +5,7 @@
 
   const loginForm = $("#loginForm");
   const adminPassword = $("#adminPassword");
+  const togglePasswordVisibility = $("#togglePasswordVisibility");
   const totpCode = $("#totpCode");
   const loginButton = $("#loginButton");
   const loginError = $("#loginError");
@@ -175,6 +176,18 @@
     }
 
     login(password, code);
+  });
+
+  togglePasswordVisibility?.addEventListener("click", () => {
+    if (!adminPassword) return;
+
+    const shouldShow = adminPassword.type === "password";
+    adminPassword.type = shouldShow ? "text" : "password";
+    togglePasswordVisibility.setAttribute("aria-pressed", String(shouldShow));
+
+    const label = shouldShow ? "إخفاء كلمة المرور" : "إظهار كلمة المرور";
+    togglePasswordVisibility.setAttribute("aria-label", label);
+    togglePasswordVisibility.setAttribute("title", label);
   });
 
   adminPassword?.addEventListener("input", hideError);

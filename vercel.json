@@ -73,6 +73,14 @@
         {
           "key": "X-Robots-Tag",
           "value": "noindex, nofollow, noarchive"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store, max-age=0, must-revalidate"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
         }
       ]
     },
@@ -106,6 +114,14 @@
   ],
   "rewrites": [
     {
+      "source": "/api/admin/logout",
+      "destination": "/api/admin/session?view=logout"
+    },
+    {
+      "source": "/dashboard.html",
+      "destination": "/api/admin/session?view=dashboard"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/health?resource=sitemap"
     },
@@ -125,6 +141,9 @@
   "functions": {
     "api/public-page.js": {
       "includeFiles": "index.html"
+    },
+    "api/admin/session.js": {
+      "includeFiles": "api/_lib/private/dashboard.html"
     }
   }
 }
