@@ -69,7 +69,7 @@ function buildSitemap(pages = [], siteUrl = SITE_URL) {
   const seen = new Set([entries[0].loc]);
 
   for (const page of pages) {
-    if (!page || typeof page.slug !== "string" || !SLUG_PATTERN.test(page.slug)) {
+    if (!page || typeof page.slug !== "string" || !SLUG_PATTERN.test(page.slug) || page.slug === "privacy-policy") {
       continue;
     }
 
