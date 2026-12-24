@@ -68,6 +68,23 @@
       ]
     },
     {
+      "source": "/api/public-page",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=60, s-maxage=300, stale-while-revalidate=3600"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "index, follow"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
+      ]
+    },
+    {
       "source": "/(admin|dashboard)\\.html",
       "headers": [
         {
@@ -119,7 +136,7 @@
     },
     {
       "source": "/:slug",
-      "destination": "/"
+      "destination": "/api/public-page?slug=:slug"
     }
   ]
 }

@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 
 const { buildSitemap } = require("../api/_lib/sitemap");
 
-test("includes the homepage and published pages with last-modified dates", () => {
+test("includes the homepage and excludes the noindex privacy policy", () => {
   const xml = buildSitemap([
     {
       slug: "privacy-policy",
@@ -14,8 +14,8 @@ test("includes the homepage and published pages with last-modified dates", () =>
   ]);
 
   assert.match(xml, /<loc>https:\/\/mina-portfolio-pied\.vercel\.app\/<\/loc>/);
-  assert.match(xml, /<loc>https:\/\/mina-portfolio-pied\.vercel\.app\/privacy-policy<\/loc>/);
-  assert.match(xml, /<lastmod>2026-12-20<\/lastmod>/);
+  assert.doesNotMatch(xml, /privacy-policy/);
+  assert.doesNotMatch(xml, /<lastmod>/);
 });
 
 test("uses same-origin canonical URLs and rejects external canonical URLs", () => {
