@@ -87,6 +87,13 @@ module.exports = async function handler(req, res) {
   }
 
   const slug = req.query?.slug;
+  const probeCategory = classifyProbe(slug);
+
+  if (probeCategory) {
+    if (!(await allowRequest(req, res))) return;
+    await recordSuspiciousProbe(req, probeCategory);
+    return sendDecoy404(res);
+  }
 
   if (
     typeof slug !== "string" ||
@@ -99,14 +106,6 @@ module.exports = async function handler(req, res) {
 
   if (RESERVED_SECTIONS.has(normalizedSlug)) {
     return servePortfolioShell(res);
-  }
-
-  const probeCategory = classifyProbe(normalizedSlug);
-
-  if (probeCategory) {
-    if (!(await allowRequest(req, res))) return;
-    await recordSuspiciousProbe(req, probeCategory);
-    return sendDecoy404(res);
   }
 
   if (!(await allowRequest(req, res))) return;
