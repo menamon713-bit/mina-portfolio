@@ -27,7 +27,14 @@ const DECOY_404_HTML = `<!doctype html>
 let telemetryErrorReported = false;
 
 function classifyProbe(slug) {
-  if (typeof slug !== "string" || slug.length === 0) return null;
+  if (
+    typeof slug !== "string" ||
+    slug.length === 0 ||
+    slug.length > 100 ||
+    slug.includes("/")
+  ) {
+    return null;
+  }
 
   if (slug.startsWith(".")) return "hidden-resource";
   if (/\.(?:php|asp|aspx|cgi|sql|bak|old)$/i.test(slug)) {
