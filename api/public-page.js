@@ -88,17 +88,15 @@ module.exports = async function handler(req, res) {
 
   const slug = req.query?.slug;
   const probeCategory = classifyProbe(slug);
+  const validSlug =
+    typeof slug === "string" &&
+    /^[a-zA-Z0-9_-]{1,100}$/.test(slug);
 
-  if (probeCategory) {
-    if (!(await allowRequest(req, res))) return;
-    await recordSuspiciousProbe(req, probeCategory);
-    return sendDecoy404(res);
-  }
-
-  if (
-    typeof slug !== "string" ||
-    !/^[a-zA-Z0-9_-]{1,100}$/.test(slug)
-  ) {
+  if (!validSlug) {
+    if (probeCategory) {
+      if (!(await allowRequest(req, res))) return;
+      await recordSuspiciousProbe(req, probeCategory);
+    }
     return sendDecoy404(res);
   }
 
@@ -127,6 +125,9 @@ module.exports = async function handler(req, res) {
     `;
 
     if (!rows.length) {
+      if (probeCategory) {
+        await recordSuspiciousProbe(req, probeCategory);
+      }
       return sendDecoy404(res);
     }
 
