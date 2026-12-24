@@ -301,7 +301,7 @@ async function handlePrivacyPolicy(sql, req, res) {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escapeHtml(title)}</title>
   <meta name="description" content="${escapeHtml(description)}">
-  <meta name="robots" content="index, follow">
+  <meta name="robots" content="noindex, follow">
   <link rel="canonical" href="${canonical}">
   <link rel="stylesheet" href="/style.css?v=19">
   <meta name="theme-color" content="#070b14">
@@ -336,7 +336,7 @@ async function handlePrivacyPolicy(sql, req, res) {
 </html>`;
 
     res.setHeader("Content-Type", "text/html; charset=utf-8");
-    res.setHeader("X-Robots-Tag", "index, follow");
+    res.setHeader("X-Robots-Tag", "noindex, follow");
     res.setHeader(
       "Cache-Control",
       "public, max-age=60, s-maxage=300, stale-while-revalidate=3600"
