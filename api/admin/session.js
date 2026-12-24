@@ -33,7 +33,7 @@ async function serveDashboard(req, res) {
 
   try {
     const html = fs.readFileSync(
-      path.join(process.cwd(), "dashboard.html"),
+      path.join(process.cwd(), "api", "_lib", "private", "dashboard.html"),
       "utf8"
     );
 
