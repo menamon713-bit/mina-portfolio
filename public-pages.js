@@ -49,7 +49,7 @@
 
   function getSeo(slug) {
     return seoEntries.find(
-      item => item && item.page_slug === slug
+      item => item && typeof item.page_slug === "string" && item.page_slug.toLowerCase() === slug.toLowerCase()
     ) || null;
   }
 
@@ -144,7 +144,7 @@
     setMeta('meta[property="og:site_name"]', "content", SITE_NAME);
 
     const defaultCanonical =
-      new URL(location.pathname, location.origin).href;
+      new URL(`/${encodeURIComponent(page.slug.toLowerCase())}`, location.origin).href;
 
     const suppliedCanonical = getSameOriginUrl(
       seo && seo.canonical_url
@@ -154,7 +154,7 @@
     if (suppliedCanonical) {
       try {
         const candidate = new URL(suppliedCanonical);
-        const expectedPath = `/${encodeURIComponent(page.slug)}`;
+        const expectedPath = `/${encodeURIComponent(page.slug.toLowerCase())}`;
         const candidatePath = candidate.pathname.replace(/\/+$/, "");
 
         if (
@@ -381,7 +381,7 @@
       if (!validPage(page)) return;
 
       const link = document.createElement("a");
-      link.href = `/${encodeURIComponent(page.slug)}`;
+      link.href = `/${encodeURIComponent(page.slug.toLowerCase())}`;
       link.textContent = getPageTitle(page, lang);
       link.className = "public-page-link";
 
@@ -446,7 +446,7 @@
     if (!root || !main || !currentSlug) return;
 
     const page = pages.find(
-      item => validPage(item) && item.slug === currentSlug
+      item => validPage(item) && item.slug.toLowerCase() === currentSlug
     );
 
     if (!page) {
@@ -513,7 +513,7 @@
       if (!validPage(item)) return;
 
       const link = document.createElement("a");
-      link.href = `/${encodeURIComponent(item.slug)}`;
+      link.href = `/${encodeURIComponent(item.slug.toLowerCase())}`;
       link.textContent = getPageTitle(item, lang);
       links.appendChild(link);
     });
@@ -573,6 +573,10 @@
     if (!root || !main || loaded) return;
 
     currentSlug = getCurrentSlug();
+
+    if (currentSlug) {
+      setRobots("noindex, follow");
+    }
 
     try {
       const result = typeof window.__MASH_GET_SITE_DATA__ === "function"
@@ -637,6 +641,8 @@ if (window.__MASH_MAINTENANCE__ === true) {
       console.error("Public pages error:", error);
 
       if (currentSlug) {
+        clearCanonical();
+        setRobots("noindex, follow");
         showMessage(
           language() === "ar"
             ? "تعذر تحميل الصفحة"
