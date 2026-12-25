@@ -42,6 +42,11 @@ test("CSP blocks inline scripts while permitting the existing dynamic CSS values
   assert.match(proxy, /form-action 'self'/);
 });
 
+test("deployment runtime matches Vercel's supported Node.js LTS runtime", () => {
+  const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+  assert.equal(packageJson.engines.node, "24.x");
+});
+
 test("legacy root index is no longer a competing static homepage", () => {
   assert.equal(fs.existsSync(path.join(root, "index.html")), false);
 });

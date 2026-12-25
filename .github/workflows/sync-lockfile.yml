@@ -27,10 +27,10 @@ jobs:
           persist-credentials: true
           ref: main
 
-      - name: Set up Node.js 26 LTS
+      - name: Set up Node.js 24 LTS
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
-          node-version: 26
+          node-version: 24
 
       - name: Generate deterministic npm lockfile
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
