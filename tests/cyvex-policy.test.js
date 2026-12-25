@@ -2,40 +2,61 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { evaluate } = require("../scripts/enforce-cyvex-policy");
 
-function evaluate({ npm = {}, osv = { results: [] }, semgrep = { results: [] }, gitleaks = [] }) {
-  const blocking = [];
-  for (const [name, item] of Object.entries(npm.vulnerabilities || {})) {
-    if (["critical", "high"].includes(String(item?.severity || "").toLowerCase())) blocking.push("npm:" + name);
-  }
-  for (const result of osv.results || []) {
-    for (const item of result.packages || []) {
-      for (const vuln of item.vulnerabilities || []) blocking.push("osv:" + (vuln.id || "unknown"));
-    }
-  }
-  for (const finding of semgrep.results || []) {
-    if (["ERROR", "HIGH", "CRITICAL"].includes(String(finding?.extra?.severity || "").toUpperCase())) blocking.push("semgrep:" + finding.check_id);
-  }
-  for (const finding of gitleaks) blocking.push("gitleaks:" + (finding.RuleID || "secret"));
-  return blocking;
-}
+const clean = {
+  npm: { vulnerabilities: {} },
+  osv: { results: [] },
+  semgrep: { results: [] },
+  gitleaks: []
+};
 
 test("clean scanner reports pass the policy", () => {
-  assert.deepEqual(evaluate({}), []);
+  assert.deepEqual(evaluate(clean), { blocking: [], warnings: [] });
 });
 
 test("high and critical production dependency advisories block the build", () => {
-  assert.deepEqual(evaluate({ npm: { vulnerabilities: { example: { severity: "high" } } } }), ["npm:example"]);
+  const result = evaluate({
+    ...clean,
+    npm: { vulnerabilities: { example: { severity: "high" } } }
+  });
+  assert.equal(result.blocking.length, 1);
+  assert.match(result.blocking[0], /npm audit: example/);
 });
 
 test("any known OSV advisory blocks the build", () => {
-  assert.deepEqual(evaluate({ osv: { results: [{ packages: [{ package: { name: "example", version: "1.0.0" }, vulnerabilities: [{ id: "GHSA-example" }] }] }] } }), ["osv:GHSA-example"]);
+  const result = evaluate({
+    ...clean,
+    osv: { results: [{ packages: [{ package: { name: "example", version: "1.0.0" }, vulnerabilities: [{ id: "GHSA-example" }] }] }] }
+  });
+  assert.equal(result.blocking.length, 1);
+  assert.match(result.blocking[0], /GHSA-example/);
 });
 
 test("high severity Semgrep findings block the build", () => {
-  assert.deepEqual(evaluate({ semgrep: { results: [{ check_id: "javascript.security.rule", extra: { severity: "ERROR" } }] } }), ["semgrep:javascript.security.rule"]);
+  const result = evaluate({
+    ...clean,
+    semgrep: { results: [{ check_id: "javascript.security.rule", path: "app.js", extra: { severity: "ERROR" } }] }
+  });
+  assert.equal(result.blocking.length, 1);
+  assert.match(result.blocking[0], /javascript.security.rule/);
 });
 
 test("any detected secret blocks the build", () => {
-  assert.deepEqual(evaluate({ gitleaks: [{ RuleID: "generic-api-key", File: "config.js" }] }), ["gitleaks:generic-api-key"]);
+  const result = evaluate({
+    ...clean,
+    gitleaks: [{ RuleID: "generic-api-key", File: "config.js" }]
+  });
+  assert.equal(result.blocking.length, 1);
+  assert.match(result.blocking[0], /generic-api-key/);
+});
+
+test("lower-severity npm and Semgrep findings remain visible as warnings", () => {
+  const result = evaluate({
+    ...clean,
+    npm: { vulnerabilities: { example: { severity: "low" } } },
+    semgrep: { results: [{ check_id: "style.rule", path: "app.js", extra: { severity: "WARNING" } }] }
+  });
+  assert.equal(result.blocking.length, 0);
+  assert.equal(result.warnings.length, 2);
 });
