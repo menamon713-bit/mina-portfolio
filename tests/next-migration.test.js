@@ -23,18 +23,7 @@ test("Next.js home route renders the preserved legacy document body", () => {
   assert.match(legacy, /id="projects"/);
 });
 
-test("the original client features are loaded by the App Router layout", () => {
-  for (const script of [
-    "script.js?v=23",
-    "chatbot.js?v=6",
-    "public-data.js?v=9",
-    "public-pages.js?v=3",
-    "contact.js?v=7"
-  ]) {
-    assert.ok(layout.includes(script), `missing client script: ${script}`);
-  }
-  assert.ok(layout.includes('/style.css?v=30'));
-  assert.doesNotMatch(layout, /strategy="beforeInteractive"/);
+test("client scripts are loaded after the DOM is interactive", () => {
   for (const script of [
     "script.js?v=23",
     "chatbot.js?v=6",
@@ -47,8 +36,8 @@ test("the original client features are loaded by the App Router layout", () => {
       `client script must run after the DOM is interactive: ${script}`
     );
   }
-});")}" strategy="afterInteractive" />`));
-  }
+  assert.ok(layout.includes('/style.css?v=30'));
+  assert.doesNotMatch(layout, /strategy="beforeInteractive"/);
 });
 
 test("database-backed browser modules initialize correctly after DOM readiness", () => {
