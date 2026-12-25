@@ -2259,11 +2259,11 @@ body > .language-btn {
 ========================================= */
 .cyvex-chat-launcher {
   position: fixed;
-  right: 12px;
-  bottom: 84px;
+  inset-inline-end: 12px;
+  bottom: 8px;
   z-index: 1100;
-  width: 72px;
-  height: 100px;
+  width: 112px;
+  height: 250px;
   display: grid;
   place-items: end center;
   padding: 0;
@@ -2381,10 +2381,10 @@ body > .language-btn {
     height: min(590px, calc(100dvh - 178px)); border-radius: 17px;
   }
   .cyvex-chat-launcher {
-    right: 10px;
-    bottom: 82px;
-    width: 64px;
-    height: 88px;
+    inset-inline-end: 8px;
+    bottom: 4px;
+    width: 78px;
+    height: 158px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
