@@ -80,7 +80,7 @@
     const speechBubble = el("span","cyvex-chat-bubble");
     speechBubble.setAttribute("aria-hidden","true");
     const robotImage = el("img","cyvex-chat-robot");
-    robotImage.src = "/assets/cyvex-assistant.svg?v=1";
+    robotImage.src = "/assets/cyvex-mascot.svg?v=1";
     robotImage.alt = "";
     robotImage.setAttribute("aria-hidden","true");
     robotImage.decoding = "async";
@@ -115,6 +115,28 @@
     let recent = [];
     let speechHideTimer = 0;
     const t = () => en() ? data.en : data.ar;
+    let voiceEnabled = true;
+    const speakAudio = message => {
+      if (!voiceEnabled || !("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(String(message).slice(0, 420));
+        utterance.lang = en() ? "en-US" : "ar-EG";
+        utterance.rate = 0.96;
+        utterance.pitch = 1.04;
+        const voices = window.speechSynthesis.getVoices();
+        const preferred = voices.find(voice => en()
+          ? /^en(-|_)/i.test(voice.lang)
+          : /^ar(-|_)/i.test(voice.lang) && /EG/i.test(voice.lang))
+          || voices.find(voice => en()
+            ? /^en(-|_)/i.test(voice.lang)
+            : /^ar(-|_)/i.test(voice.lang));
+        if (preferred) utterance.voice = preferred;
+        window.speechSynthesis.speak(utterance);
+      } catch (error) {
+        console.warn("[CYVEX] Voice playback unavailable.", error);
+      }
+    };
     const speak = message => {
       if (!panel.hidden || document.visibilityState !== "visible") return;
       speechBubble.textContent = message;
@@ -144,7 +166,7 @@
         chips.appendChild(b);
       });
     };
-    const open = () => { hideSpeech(); panel.hidden=false; launcher.setAttribute("aria-expanded","true"); input.focus(); };
+    const open = () => { hideSpeech(); panel.hidden=false; launcher.setAttribute("aria-expanded","true"); speakAudio(en()?"Hello! I am CYVEX. How can I help you?":"أهلًا، أنا سايفكس. أقدر أساعدك إزاي؟"); input.focus(); };
     const shut = () => { panel.hidden=true; launcher.setAttribute("aria-expanded","false"); launcher.focus(); };
     const submit = value => {
       const now=Date.now(); recent=recent.filter(ts=>now-ts<60000);
@@ -152,8 +174,10 @@
         addMessage(en()?"Please wait before asking again.":"انتظر قليلًا قبل إرسال سؤال آخر.","bot"); return;
       }
       recent.push(now); addMessage(value,"user");
-      addMessage(t()[answerKey(value)]||t().fallback,"bot");
+      const answer = t()[answerKey(value)]||t().fallback;
+      addMessage(answer,"bot");
       speak(en()?"I have an answer for you.":"عندي إجابة لسؤالك.");
+      speakAudio(answer);
     };
     refresh(); addMessage(t().welcome,"bot");
     const idleLines = () => en()
@@ -179,7 +203,7 @@
     });
     chips.addEventListener("click",event=>{
       const b=event.target.closest("button[data-topic]"); if(!b)return;
-      addMessage(b.textContent,"user"); addMessage(t()[b.dataset.topic]||t().fallback,"bot");
+      addMessage(b.textContent,"user"); const answer=t()[b.dataset.topic]||t().fallback; addMessage(answer,"bot"); speakAudio(answer);
     });
     document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!panel.hidden)shut();});
     new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
