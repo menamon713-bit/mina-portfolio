@@ -42,16 +42,20 @@ test("the original client features are loaded by the App Router layout", () => {
     "public-pages.js?v=3",
     "contact.js?v=7"
   ]) {
-    assert.match(layout, new RegExp(`<Script src="/${script.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\  assert.ok(layout.includes('/style.css?v=30'));
+    assert.ok(
+      layout.includes(`<Script src="/${script}" strategy="afterInteractive" />`),
+      `client script must run after the DOM is interactive: ${script}`
+    );
+  }
 });")}" strategy="afterInteractive" />`));
   }
 });
 
 test("database-backed browser modules initialize correctly after DOM readiness", () => {
-  assert.match(publicData, /document\\.readyState === "loading"/);
-  assert.match(publicPages, /document\\.readyState === "loading"/);
-  assert.match(publicData, /\\$\("#languageToggle"\)\\?\\.addEventListener/);
-  assert.match(publicPages, /\\$\("#languageToggle"\)\\?\\.addEventListener/);
+  assert.ok(publicData.includes('if (document.readyState === "loading")'));
+  assert.ok(publicPages.includes('if (document.readyState === "loading")'));
+  assert.ok(publicData.includes('$("#languageToggle")?.addEventListener'));
+  assert.ok(publicPages.includes('$("#languageToggle")?.addEventListener'));
 });
 
 test("CSP blocks inline scripts while permitting the existing dynamic CSS values", () => {
