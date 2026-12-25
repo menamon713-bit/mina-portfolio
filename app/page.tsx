@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import Script from "next/script";
 const data = {
  ar: {
   nav:["الرئيسية","الخدمات","المشاريع","منهجية العمل","تواصل"], eyebrow:"BUILD • SECURE • INNOVATE",
@@ -27,6 +28,9 @@ const data = {
 export default function HomePage(){
  const [lang,setLang]=useState<"ar"|"en">("ar"),[open,setOpen]=useState(false);
  const t=data[lang],rtl=lang==="ar";
+ const [sending,setSending]=useState(false),[status,setStatus]=useState("");
+ useEffect(()=>{document.documentElement.lang=lang;document.documentElement.dir=rtl?"rtl":"ltr";},[lang,rtl]);
+ async function submitContact(event:FormEvent<HTMLFormElement>){event.preventDefault();if(sending)return;setSending(true);setStatus("");const form=new FormData(event.currentTarget);const payload=Object.fromEntries(form.entries());try{const response=await fetch("/api/contact",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify(payload)});const result=await response.json().catch(()=>({}));if(!response.ok||result.success!==true)throw new Error(response.status===429?"rate":response.status===503?"unavailable":"failed");event.currentTarget.reset();setStatus(rtl?"تم إرسال رسالتك بنجاح.":"Your message was sent successfully.");}catch(error){const message=error instanceof Error?error.message:"failed";setStatus(message==="rate"?(rtl?"طلبات كثيرة. حاول لاحقًا.":"Too many requests. Try later."):message==="unavailable"?(rtl?"خدمة الإرسال غير متاحة مؤقتًا.":"Sending service is temporarily unavailable."): (rtl?"تعذر إرسال الرسالة. حاول مرة أخرى.":"Could not send the message. Please try again."));}finally{setSending(false);}}
  return <main className={rtl?"site rtl":"site ltr"} dir={rtl?"rtl":"ltr"}>
   <div className="ambient red"/><div className="ambient blue"/>
   <header className="topbar"><a className="brand" href="#home"><span>M.A.S.H</span><b>CYVEX</b></a>
@@ -41,7 +45,17 @@ export default function HomePage(){
   <section className="section wrap" id="services"><div className="section-head"><div><p className="kicker">01 / CAPABILITIES</p><h2>{t.servicesTitle}</h2></div><p>{t.servicesSub}</p></div><div className="service-grid">{t.services.map(([n,h,p])=><article className="service-card" key={n}><span className="number">{n}</span><h3>{h}</h3><p>{p}</p><i/></article>)}</div></section>
   <section className="section wrap" id="projects"><div className="section-head"><div><p className="kicker">02 / SELECTED WORK</p><h2>{t.projectsTitle}</h2></div><p>{t.projectsSub}</p></div><div className="project-grid">{t.projects.map(([n,k,p],i)=><article className="project-card" key={n}><div className={"project-visual v"+i}><span>0{i+1}</span><strong>{n}</strong><small>{k}</small></div><div className="project-info"><h3>{n}</h3><p>{p}</p></div></article>)}</div></section>
   <section className="section wrap" id="process"><div className="section-head"><div><p className="kicker">03 / METHOD</p><h2>{t.method}</h2></div></div><div className="steps">{t.steps.map(([n,s])=><div className="step" key={n}><span>{n}</span><b>{s}</b></div>)}</div></section>
-  <section className="contact wrap" id="contact"><div><p className="kicker">04 / CONTACT</p><h2>{t.contactTitle}</h2><p>{t.contactSub}</p></div><a className="button primary" href="mailto:contact@mashcyvex.com">{t.contact} ↗</a></section>
+  <section className="contact wrap" id="contact"><div className="contact-copy"><p className="kicker">04 / CONTACT</p><h2>{t.contactTitle}</h2><p>{t.contactSub}</p></div><form className="contact-form" onSubmit={submitContact}>
+   <label>{rtl?"الاسم":"Name"}<input name="name" required maxLength={100} autoComplete="name"/></label>
+   <label>{rtl?"البريد الإلكتروني":"Email"}<input name="email" type="email" required maxLength={254} autoComplete="email"/></label>
+   <label>{rtl?"رقم الهاتف":"Phone"}<input name="phone" type="tel" required maxLength={32} autoComplete="tel"/></label>
+   <label>{rtl?"الموضوع (اختياري)":"Subject (optional)"}<input name="subject" maxLength={200}/></label>
+   <label className="full-field">{rtl?"الرسالة":"Message"}<textarea name="message" required minLength={10} maxLength={5000} rows={5}/></label>
+   <label className="honeypot" aria-hidden="true">Website<input name="website" tabIndex={-1} autoComplete="off"/></label>
+   <button className="button primary" type="submit" disabled={sending}>{sending?(rtl?"جارٍ الإرسال...":"Sending..."):t.contact+" ↗"}</button>
+   <p className="form-status" role="status" aria-live="polite">{status}</p>
+  </form></section>
+  <Script src="/chatbot.js?v=6" strategy="afterInteractive" />
   <footer className="footer wrap"><a className="brand" href="#home"><span>M.A.S.H</span><b>CYVEX</b></a><p>BUILD • SECURE • INNOVATE</p><span>© {new Date().getFullYear()}</span></footer>
  </main>
 }
