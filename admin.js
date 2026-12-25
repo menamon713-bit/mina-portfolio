@@ -9,6 +9,24 @@
   const loginButton = $("#loginButton");
   const loginError = $("#loginError");
 
+  const togglePassword = $("#togglePassword");
+
+  togglePassword?.addEventListener("click", () => {
+    if (!adminPassword) return;
+
+    const shouldShow = adminPassword.type === "password";
+    adminPassword.type = shouldShow ? "text" : "password";
+
+    togglePassword.setAttribute("aria-pressed", String(shouldShow));
+
+    const label = shouldShow
+      ? "إخفاء كلمة المرور"
+      : "إظهار كلمة المرور";
+
+    togglePassword.setAttribute("aria-label", label);
+    togglePassword.setAttribute("title", label);
+  });
+
   const API = Object.freeze({
     login: "/api/admin/login",
     session: "/api/admin/session"
