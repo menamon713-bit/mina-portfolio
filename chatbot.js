@@ -77,14 +77,10 @@
       return n;
     };
     const launcher = el("button","cyvex-chat-launcher");
-    const speechBubble = el("span","cyvex-chat-bubble");
-    speechBubble.setAttribute("aria-hidden","true");
-    const robotImage = el("img","cyvex-chat-robot");
-    robotImage.src = "/assets/cyvex-mascot.svg?v=1";
-    robotImage.alt = "";
-    robotImage.setAttribute("aria-hidden","true");
-    robotImage.decoding = "async";
-    launcher.append(speechBubble,robotImage);
+    const robotVisual = el("span","cyvex-chat-robot");
+    robotVisual.setAttribute("aria-hidden","true");
+    robotVisual.innerHTML = "<svg class=\"cyvex-human\" viewBox=\"0 0 240 420\" xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\" focusable=\"false\">\n<defs>\n <linearGradient id=\"cv-suit\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop stop-color=\"#42536d\"/><stop offset=\".48\" stop-color=\"#101827\"/><stop offset=\"1\" stop-color=\"#050a12\"/></linearGradient>\n <linearGradient id=\"cv-blue\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop stop-color=\"#9af5ff\"/><stop offset=\".5\" stop-color=\"#168dff\"/><stop offset=\"1\" stop-color=\"#263dff\"/></linearGradient>\n <linearGradient id=\"cv-face\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop stop-color=\"#ffe0d0\"/><stop offset=\"1\" stop-color=\"#bd8790\"/></linearGradient>\n <filter id=\"cv-glow\"><feGaussianBlur stdDeviation=\"3\" result=\"blur\"/><feMerge><feMergeNode in=\"blur\"/><feMergeNode in=\"SourceGraphic\"/></feMerge></filter>\n</defs>\n<ellipse cx=\"120\" cy=\"407\" rx=\"54\" ry=\"7\" fill=\"#168dff\" opacity=\".23\" filter=\"url(#cv-glow)\"/>\n<g class=\"cv-leg cv-leg-left\">\n <path d=\"M103 292 L124 294 L117 365 L103 393 L82 390 L91 354Z\" fill=\"url(#cv-suit)\" stroke=\"#405575\" stroke-width=\"4\"/>\n <path d=\"M88 383 L111 385 L108 400 L70 401 L67 395Z\" fill=\"#0b1422\" stroke=\"url(#cv-blue)\" stroke-width=\"3\"/>\n</g>\n<g class=\"cv-leg cv-leg-right\">\n <path d=\"M132 293 L154 289 L160 355 L177 388 L157 399 L137 369Z\" fill=\"url(#cv-suit)\" stroke=\"#405575\" stroke-width=\"4\"/>\n <path d=\"M155 385 L176 379 L190 396 L185 402 L148 401Z\" fill=\"#0b1422\" stroke=\"url(#cv-blue)\" stroke-width=\"3\"/>\n</g>\n<path d=\"M99 168 L143 168 L147 197 L94 197Z\" fill=\"url(#cv-face)\"/>\n<path d=\"M83 188 Q120 174 158 190 L170 291 Q121 313 70 290Z\" fill=\"url(#cv-suit)\" stroke=\"#526b8c\" stroke-width=\"5\"/>\n<path d=\"M91 204 L111 216 L100 283 L78 289 L76 238Z M148 204 L129 216 L141 284 L164 288 L164 237Z\" fill=\"#101a29\" stroke=\"url(#cv-blue)\" stroke-width=\"4\"/>\n<path d=\"M111 204 L121 218 L133 204 L139 284 L101 284Z\" fill=\"#142238\" stroke=\"#7895b9\" stroke-width=\"2\"/>\n<path d=\"M111 244 L132 244 L128 257 L115 257Z\" fill=\"url(#cv-blue)\" filter=\"url(#cv-glow)\"/>\n<text x=\"120\" y=\"274\" fill=\"#8deaff\" font-size=\"8\" font-family=\"Arial,sans-serif\" font-weight=\"700\" text-anchor=\"middle\">CYVEX</text>\n<g class=\"cv-arm cv-arm-left\">\n <path d=\"M85 202 Q65 198 56 222 L38 264 Q33 276 45 282 Q56 286 62 273 L88 233Z\" fill=\"url(#cv-suit)\" stroke=\"#526b8c\" stroke-width=\"5\"/>\n <path d=\"M39 269 Q26 275 29 290 L43 301 L57 292 L55 277Z\" fill=\"#101b2c\" stroke=\"url(#cv-blue)\" stroke-width=\"3\"/>\n</g>\n<g class=\"cv-arm cv-arm-right\">\n <path d=\"M155 202 Q177 197 185 222 L202 262 Q208 276 195 282 Q184 286 178 272 L152 234Z\" fill=\"url(#cv-suit)\" stroke=\"#526b8c\" stroke-width=\"5\"/>\n <path d=\"M198 267 Q211 274 208 289 L194 301 L180 291 L183 276Z\" fill=\"#101b2c\" stroke=\"url(#cv-blue)\" stroke-width=\"3\"/>\n</g>\n<path d=\"M85 103 Q86 47 120 45 Q158 46 157 106 L149 160 Q137 181 119 180 Q98 178 89 157Z\" fill=\"url(#cv-face)\" stroke=\"#b77e89\" stroke-width=\"3\"/>\n<path d=\"M82 112 Q70 67 96 43 Q117 22 140 37 Q168 39 165 100 L151 79 Q137 94 127 72 Q111 93 99 75 L88 103Z\" fill=\"#111b2b\" stroke=\"#273e5f\" stroke-width=\"4\"/>\n<path d=\"M94 57 Q111 35 124 47 M122 48 Q144 29 155 57\" fill=\"none\" stroke=\"#52739e\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n<path d=\"M98 119 Q108 109 116 119 M127 119 Q137 109 146 118\" fill=\"none\" stroke=\"#26354a\" stroke-width=\"3\" stroke-linecap=\"round\"/>\n<ellipse cx=\"108\" cy=\"123\" rx=\"4\" ry=\"5\" fill=\"#087bda\"/><ellipse cx=\"136\" cy=\"123\" rx=\"4\" ry=\"5\" fill=\"#087bda\"/>\n<path d=\"M112 151 Q121 158 131 150\" fill=\"none\" stroke=\"#925363\" stroke-width=\"3\" stroke-linecap=\"round\"/>\n<path d=\"M79 118 Q70 55 119 37 Q169 35 163 118\" fill=\"none\" stroke=\"url(#cv-blue)\" stroke-width=\"6\" filter=\"url(#cv-glow)\"/>\n<rect x=\"72\" y=\"104\" width=\"14\" height=\"34\" rx=\"6\" fill=\"#0a1527\" stroke=\"url(#cv-blue)\" stroke-width=\"3\"/>\n<rect x=\"156\" y=\"104\" width=\"14\" height=\"34\" rx=\"6\" fill=\"#0a1527\" stroke=\"url(#cv-blue)\" stroke-width=\"3\"/>\n</svg>";
+    launcher.appendChild(robotVisual);
     launcher.type = "button"; launcher.id = "cyvexChatLauncher";
     launcher.setAttribute("aria-controls","cyvexChatPanel");
     launcher.setAttribute("aria-expanded","false");
@@ -116,14 +112,15 @@
     let speechHideTimer = 0;
     const t = () => en() ? data.en : data.ar;
     let voiceEnabled = true;
+    let voiceUnlocked = false;
     const speakAudio = message => {
-      if (!voiceEnabled || !("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return;
+      if (!voiceEnabled || !("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return false;
       try {
         window.speechSynthesis.cancel();
         const utterance = new SpeechSynthesisUtterance(String(message).slice(0, 420));
         utterance.lang = en() ? "en-US" : "ar-EG";
-        utterance.rate = 0.96;
-        utterance.pitch = 1.04;
+        utterance.rate = 0.94;
+        utterance.pitch = 1.02;
         const voices = window.speechSynthesis.getVoices();
         const preferred = voices.find(voice => en()
           ? /^en(-|_)/i.test(voice.lang)
@@ -132,18 +129,31 @@
             ? /^en(-|_)/i.test(voice.lang)
             : /^ar(-|_)/i.test(voice.lang));
         if (preferred) utterance.voice = preferred;
+        utterance.onstart = () => { launcher.classList.add("is-talking"); };
+        utterance.onend = utterance.onerror = () => { launcher.classList.remove("is-talking"); };
         window.speechSynthesis.speak(utterance);
+        return true;
       } catch (error) {
         console.warn("[CYVEX] Voice playback unavailable.", error);
+        return false;
       }
     };
+    const welcomeVoice = () => en()
+      ? "Welcome to M.A.S.H CYVEX. I'm your virtual assistant. Ask me about the projects and services."
+      : "أهلاً بيك في إم إيه إس إتش سايفكس. أنا المساعد الافتراضي. اسألني عن المشاريع والخدمات.";
     const speak = message => {
       if (!panel.hidden || document.visibilityState !== "visible") return;
-      speechBubble.textContent = message;
-      launcher.classList.add("is-speaking");
       window.clearTimeout(speechHideTimer);
+      launcher.classList.add("is-speaking");
       speechHideTimer = window.setTimeout(() => launcher.classList.remove("is-speaking"), 5200);
     };
+    const unlockVoice = () => {
+      if (voiceUnlocked) return;
+      voiceUnlocked = true;
+      speakAudio(welcomeVoice());
+    };
+    document.addEventListener("pointerdown", unlockVoice, { once: true, capture: true });
+    document.addEventListener("keydown", unlockVoice, { once: true, capture: true });
     const hideSpeech = () => {
       window.clearTimeout(speechHideTimer);
       launcher.classList.remove("is-speaking");
@@ -176,7 +186,7 @@
       recent.push(now); addMessage(value,"user");
       const answer = t()[answerKey(value)]||t().fallback;
       addMessage(answer,"bot");
-      speak(en()?"I have an answer for you.":"عندي إجابة لسؤالك.");
+      speak(answer);
       speakAudio(answer);
     };
     refresh(); addMessage(t().welcome,"bot");
@@ -198,7 +208,9 @@
     const showWelcome = () => {
       if (!panel.hidden || document.visibilityState !== "visible") return;
       const lines = welcomeLines();
-      speak(lines[welcomeIndex % lines.length]);
+      const message = lines[welcomeIndex % lines.length];
+      speak(message);
+      if (voiceUnlocked) speakAudio(message);
       welcomeIndex += 1;
     };
     // Greet visitors shortly after the page loads, then rotate friendly prompts.

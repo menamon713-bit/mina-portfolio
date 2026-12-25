@@ -2263,79 +2263,48 @@ body > .language-btn {
   bottom: 8px;
   z-index: 1100;
   width: 112px;
-  height: 250px;
+  height: 218px;
   display: grid;
   place-items: end center;
   padding: 0;
   overflow: visible;
-  color: #fff;
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
+  background: transparent !important;
+  border: 0 !important;
+  outline: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  appearance: none;
+  -webkit-appearance: none;
   cursor: pointer;
   transition: filter .22s ease;
 }
 .cyvex-chat-robot {
-  position: relative;
-  z-index: 1;
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  object-position: bottom center;
-  filter: drop-shadow(0 0 15px rgba(40,145,255,.28));
+  overflow: visible;
   pointer-events: none;
-  transform-origin: 50% 88%;
-  animation: cyvex-float 4.2s ease-in-out infinite;
+  background: transparent !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  animation: cyvex-float 3.8s ease-in-out infinite;
+  filter: drop-shadow(0 0 10px rgba(30,145,255,.22));
 }
-.cyvex-chat-bubble {
-  position: absolute;
-  z-index: 2;
-  left: 50%;
-  top: 3px;
-  width: max-content;
-  max-width: min(190px, calc(100vw - 125px));
-  padding: 9px 12px;
-  border: 1px solid rgba(83,160,255,.35);
-  border-radius: 14px 14px 14px 4px;
-  color: #f5f8ff;
-  background: rgba(8,15,29,.94);
-  box-shadow: 0 8px 26px rgba(0,0,0,.24), 0 0 18px rgba(42,132,255,.13);
-  font: 600 12px/1.55 system-ui,sans-serif;
-  text-align: start;
-  direction: auto;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transform: translate(-20%,-6px) scale(.94);
-  transform-origin: bottom left;
-  transition: opacity .22s ease, transform .22s ease, visibility .22s;
-}
-.cyvex-chat-launcher.is-speaking .cyvex-chat-bubble {
-  opacity: 1;
-  visibility: visible;
-  transform: translate(-20%,0) scale(1);
-}
-.cyvex-chat-launcher.is-speaking .cyvex-chat-robot {
-  animation: cyvex-greet .72s ease-in-out 2;
-}
-@keyframes cyvex-float {
-  0%,100% { transform: translateY(0) rotate(0); }
-  50% { transform: translateY(-8px) rotate(-1deg); }
-}
-@keyframes cyvex-greet {
-  0%,100% { transform: translateY(0) rotate(0); }
-  25% { transform: translateY(-7px) rotate(2deg); }
-  55% { transform: translateY(-2px) rotate(-2deg); }
-  80% { transform: translateY(-5px) rotate(1deg); }
-}
-.cyvex-chat-launcher:hover {
-  filter: brightness(1.12);
-}
-.cyvex-chat-launcher:hover .cyvex-chat-robot {
-  animation: cyvex-greet .72s ease-in-out 1;
-}
+.cyvex-human { display:block; width:100%; height:100%; overflow:visible; }
+.cyvex-human .cv-arm-left { transform-box:fill-box; transform-origin:85% 15%; animation:cyvex-wave 2.8s ease-in-out infinite; }
+.cyvex-human .cv-arm-right { transform-box:fill-box; transform-origin:15% 15%; animation:cyvex-arm-swing 3.2s ease-in-out infinite; }
+.cyvex-human .cv-leg-left { transform-box:fill-box; transform-origin:70% 8%; animation:cyvex-leg-swing 2.7s ease-in-out infinite; }
+.cyvex-human .cv-leg-right { transform-box:fill-box; transform-origin:25% 8%; animation:cyvex-leg-swing 2.7s ease-in-out infinite reverse; }
+.cyvex-chat-launcher.is-talking .cv-arm-left { animation:cyvex-wave .62s ease-in-out infinite; }
+.cyvex-chat-launcher.is-talking .cv-arm-right { animation:cyvex-arm-swing .8s ease-in-out infinite; }
+.cyvex-chat-launcher.is-speaking .cv-arm-left { animation:cyvex-wave .8s ease-in-out 2; }
+@keyframes cyvex-float { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-9px); } }
+@keyframes cyvex-wave { 0%,100% { transform:rotate(0); } 25% { transform:rotate(-19deg); } 50% { transform:rotate(9deg); } 75% { transform:rotate(-13deg); } }
+@keyframes cyvex-arm-swing { 0%,100% { transform:rotate(0); } 50% { transform:rotate(11deg); } }
+@keyframes cyvex-leg-swing { 0%,100% { transform:rotate(0); } 50% { transform:rotate(8deg); } }
+.cyvex-chat-launcher:hover { filter:brightness(1.12); }
+.cyvex-chat-launcher:focus-visible { outline:2px solid #168dff !important; outline-offset:4px; }
 .cyvex-chat-launcher:focus-visible,
 .cyvex-chat-panel button:focus-visible,
 .cyvex-chat-panel input:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
