@@ -130,10 +130,5 @@
       "source": "/:slug",
       "destination": "/api/public-page?slug=:slug"
     }
-  ],
-  "functions": {
-    "pages/api/[...route].js": {
-      "includeFiles": "public/index.html"
-    }
-  }
+  ]
 }

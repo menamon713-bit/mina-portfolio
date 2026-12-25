@@ -56,7 +56,7 @@ async function allowRequest(req, res) {
 function servePortfolioShell(res) {
   try {
     const html = fs.readFileSync(
-      path.join(process.cwd(), "index.html"),
+      path.join(process.cwd(), "public", "index.html"),
       "utf8"
     );
 
