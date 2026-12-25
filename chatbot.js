@@ -77,12 +77,14 @@
       return n;
     };
     const launcher = el("button","cyvex-chat-launcher");
+    const speechBubble = el("span","cyvex-chat-bubble");
+    speechBubble.setAttribute("aria-hidden","true");
     const robotImage = el("img","cyvex-chat-robot");
     robotImage.src = "/assets/cyvex-assistant.svg?v=1";
     robotImage.alt = "";
     robotImage.setAttribute("aria-hidden","true");
     robotImage.decoding = "async";
-    launcher.appendChild(robotImage);
+    launcher.append(speechBubble,robotImage);
     launcher.type = "button"; launcher.id = "cyvexChatLauncher";
     launcher.setAttribute("aria-controls","cyvexChatPanel");
     launcher.setAttribute("aria-expanded","false");
@@ -111,7 +113,19 @@
     form.append(input,send); panel.append(head,notice,messages,chips,form);
     document.body.append(launcher,panel);
     let recent = [];
+    let speechHideTimer = 0;
     const t = () => en() ? data.en : data.ar;
+    const speak = message => {
+      if (!panel.hidden || document.visibilityState !== "visible") return;
+      speechBubble.textContent = message;
+      launcher.classList.add("is-speaking");
+      window.clearTimeout(speechHideTimer);
+      speechHideTimer = window.setTimeout(() => launcher.classList.remove("is-speaking"), 3600);
+    };
+    const hideSpeech = () => {
+      window.clearTimeout(speechHideTimer);
+      launcher.classList.remove("is-speaking");
+    };
     const addMessage = (text,kind) => {
       messages.appendChild(el("div","cyvex-chat-message "+kind,text));
       while (messages.children.length > 30) messages.removeChild(messages.firstElementChild);
@@ -130,7 +144,7 @@
         chips.appendChild(b);
       });
     };
-    const open = () => { panel.hidden=false; launcher.setAttribute("aria-expanded","true"); input.focus(); };
+    const open = () => { hideSpeech(); panel.hidden=false; launcher.setAttribute("aria-expanded","true"); input.focus(); };
     const shut = () => { panel.hidden=true; launcher.setAttribute("aria-expanded","false"); launcher.focus(); };
     const submit = value => {
       const now=Date.now(); recent=recent.filter(ts=>now-ts<60000);
@@ -139,8 +153,22 @@
       }
       recent.push(now); addMessage(value,"user");
       addMessage(t()[answerKey(value)]||t().fallback,"bot");
+      speak(en()?"I have an answer for you.":"عندي إجابة لسؤالك.");
     };
     refresh(); addMessage(t().welcome,"bot");
+    const idleLines = () => en()
+      ? ["Need help with this portfolio?","Ask me about projects or services.","I'm CYVEX. Tap to chat."]
+      : ["محتاج تعرف حاجة عن الموقع؟","اسألني عن المشاريع أو الخدمات.","أنا CYVEX، اضغط واتكلم معايا."];
+    let idleIndex = 0;
+    window.setInterval(() => {
+      const lines = idleLines();
+      speak(lines[idleIndex % lines.length]);
+      idleIndex += 1;
+    }, 11500);
+    window.setTimeout(() => speak(en()?"Hi! I'm CYVEX.":"أهلًا! أنا CYVEX، اسألني."), 1500);
+    launcher.addEventListener("pointerenter", () => {
+      if (panel.hidden) speak(en()?"Tap me to chat.":"اضغط عليّ عشان نتكلم.");
+    });
     launcher.addEventListener("click",()=>panel.hidden?open():shut());
     close.addEventListener("click",shut);
     form.addEventListener("submit",event=>{
