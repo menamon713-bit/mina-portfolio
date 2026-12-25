@@ -1387,10 +1387,11 @@ body.modal-open {
 
 /* REVEAL */
 
+/* Content stays readable even if JavaScript or IntersectionObserver fails. */
 .reveal {
-  opacity: 0;
-  transform: translateY(18px);
-  transition: opacity .65s ease, transform .65s ease;
+  opacity: 1;
+  transform: none;
+  transition: opacity .35s ease, transform .35s ease;
 }
 
 .reveal.visible {
@@ -2258,11 +2259,11 @@ body > .language-btn {
 ========================================= */
 .cyvex-chat-launcher {
   position: fixed;
-  inset-inline-end: 12px;
-  bottom: 8px;
+  right: 12px;
+  bottom: 84px;
   z-index: 1100;
-  width: 112px;
-  height: 250px;
+  width: 72px;
+  height: 100px;
   display: grid;
   place-items: end center;
   padding: 0;
@@ -2380,10 +2381,10 @@ body > .language-btn {
     height: min(590px, calc(100dvh - 178px)); border-radius: 17px;
   }
   .cyvex-chat-launcher {
-    inset-inline-end: 8px;
-    bottom: 4px;
-    width: 78px;
-    height: 158px;
+    right: 10px;
+    bottom: 82px;
+    width: 64px;
+    height: 88px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
