@@ -55,7 +55,7 @@ function makeResponse() {
 const secret = "monitor_test_secret_0123456789_ABCDEFG";
 
 function loadHandler(state) {
-  return loadFresh("api/health.js", {
+  return loadFresh("server/legacy-api/health.js", {
     "./_lib/client-ip": { getClientKey() { return "ip:203.0.113.1"; } },
     "./_lib/rate-limit": {
       async consume() { return { allowed: true, count: 1, retryAfter: 1 }; }

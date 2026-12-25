@@ -76,7 +76,7 @@ test("failed-login alert is delivered at the configured threshold without exposi
     let count = 0;
     let claims = 0;
     let sent;
-    const alerts = loadFresh("api/_lib/security-alerts.js", {
+    const alerts = loadFresh("server/legacy-api/_lib/security-alerts.js", {
       "./rate-limit": {
         async consume() { return { count: ++count }; },
         async claimOnce() { claims += 1; return true; }
@@ -110,7 +110,7 @@ test("failed-login alert is delivered at the configured threshold without exposi
 test("failed-login alert respects the distributed cooldown", async () => {
   await withEnv(telegramEnv, async () => {
     let sends = 0;
-    const alerts = loadFresh("api/_lib/security-alerts.js", {
+    const alerts = loadFresh("server/legacy-api/_lib/security-alerts.js", {
       "./rate-limit": {
         async consume() { return { count: 3 }; },
         async claimOnce() { return false; }
@@ -134,7 +134,7 @@ test("failed-login alert respects the distributed cooldown", async () => {
 test("successful admin login sends a notification without raw client IP", async () => {
   await withEnv(telegramEnv, async () => {
     let sent;
-    const alerts = loadFresh("api/_lib/security-alerts.js", {
+    const alerts = loadFresh("server/legacy-api/_lib/security-alerts.js", {
       "./rate-limit": {
         async consume() { return { count: 1 }; },
         async claimOnce() { return true; }
@@ -159,7 +159,7 @@ test("successful admin login sends a notification without raw client IP", async 
 
 test("Telegram delivery failures are contained and do not throw into login flow", async () => {
   await withEnv(telegramEnv, async () => {
-    const alerts = loadFresh("api/_lib/security-alerts.js", {
+    const alerts = loadFresh("server/legacy-api/_lib/security-alerts.js", {
       "./rate-limit": {
         async consume() { return { count: 3 }; },
         async claimOnce() { return true; }
@@ -184,7 +184,7 @@ test("Telegram delivery failures are contained and do not throw into login flow"
 test("failed-login alert releases its cooldown when Telegram delivery fails", async () => {
   await withEnv(telegramEnv, async () => {
     let resets = 0;
-    const alerts = loadFresh("api/_lib/security-alerts.js", {
+    const alerts = loadFresh("server/legacy-api/_lib/security-alerts.js", {
       "./rate-limit": {
         async consume() { return { count: 3 }; },
         async claimOnce() { return true; },
@@ -214,7 +214,7 @@ test("failed-login alert releases its cooldown when Telegram delivery fails", as
 test("Telegram webhook rejects a wrong secret before processing the update", async () => {
   await withEnv(telegramEnv, async () => {
     let claims = 0;
-    const webhook = loadFresh("api/_lib/telegram-monitor.js", {
+    const webhook = loadFresh("server/legacy-api/_lib/telegram-monitor.js", {
       "./rate-limit": {
         async claimOnce() { claims += 1; return true; },
         async reset() {}
@@ -238,7 +238,7 @@ test("Telegram webhook rejects a wrong secret before processing the update", asy
 
 test("Telegram webhook rejects same-character-length non-ASCII secrets without throwing", async () => {
   await withEnv(telegramEnv, async () => {
-    const webhook = loadFresh("api/_lib/telegram-monitor.js", {
+    const webhook = loadFresh("server/legacy-api/_lib/telegram-monitor.js", {
       "./rate-limit": {
         async claimOnce() { throw new Error("must not claim invalid secret"); },
         async reset() {}
@@ -265,7 +265,7 @@ test("Telegram webhook ignores unauthorized senders and deduplicates authorized 
   await withEnv(telegramEnv, async () => {
     let claims = 0;
     let sends = 0;
-    const webhook = loadFresh("api/_lib/telegram-monitor.js", {
+    const webhook = loadFresh("server/legacy-api/_lib/telegram-monitor.js", {
       "./rate-limit": {
         async claimOnce() { claims += 1; return claims === 1; },
         async reset() {}
@@ -320,7 +320,7 @@ test("webhook releases the update claim and requests Telegram retry when reply d
   await withEnv(telegramEnv, async () => {
     let claims = 0;
     let resets = 0;
-    const webhook = loadFresh("api/_lib/telegram-monitor.js", {
+    const webhook = loadFresh("server/legacy-api/_lib/telegram-monitor.js", {
       "./rate-limit": {
         async claimOnce() { claims += 1; return true; },
         async reset() { resets += 1; }
@@ -358,7 +358,7 @@ test("webhook rejects malformed Telegram configuration without exposing values",
     TELEGRAM_CHAT_IDS: "not-a-chat-id",
     TELEGRAM_WEBHOOK_SECRET: "short"
   }, async () => {
-    const webhook = loadFresh("api/_lib/telegram-monitor.js", {
+    const webhook = loadFresh("server/legacy-api/_lib/telegram-monitor.js", {
       "./rate-limit": {
         async claimOnce() { throw new Error("must not claim invalid config"); },
         async reset() {}
@@ -396,7 +396,7 @@ test("webhook rejects malformed Telegram configuration without exposing values",
 
 test("site and status commands include database content counts", async () => {
   await withEnv({ ...telegramEnv, DATABASE_URL: "postgres://test" }, async () => {
-    const webhook = loadFresh("api/_lib/telegram-monitor.js", {
+    const webhook = loadFresh("server/legacy-api/_lib/telegram-monitor.js", {
       "./rate-limit": {
         async claimOnce() { return true; },
         async reset() {}

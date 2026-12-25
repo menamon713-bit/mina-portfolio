@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const Module = require("node:module");
 const path = require("node:path");
 
-const filename = path.resolve(__dirname, "../api/_lib/uptime-monitor.js");
+const filename = path.resolve(__dirname, "../server/legacy-api/_lib/uptime-monitor.js");
 
 function withEnv(values, callback) {
   const previous = new Map();
