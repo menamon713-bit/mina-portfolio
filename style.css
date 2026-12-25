@@ -2711,3 +2711,200 @@ textarea:focus-visible {
 [data-theme="light"] .status-dot {
   box-shadow: 0 0 0 4px rgba(21, 128, 61, .12);
 }
+
+
+/* =========================================================
+   M.A.S.H CYVEX — BLACK / RED / BLUE / NEON BEIGE SYSTEM
+   Visual refresh layer; legacy component behavior preserved.
+========================================================= */
+:root {
+  color-scheme: dark;
+  --bg: #050609;
+  --bg-secondary: #0B0D13;
+  --surface: #10131B;
+  --surface-hover: #191D28;
+  --surface-glass: rgba(8, 10, 15, .92);
+  --primary: #F02D43;
+  --primary-hover: #FF5267;
+  --primary-soft: rgba(240, 45, 67, .14);
+  --primary-border: rgba(240, 45, 67, .42);
+  --blue: #3478FF;
+  --accent: #E8D1B0;
+  --text: #F5F1EA;
+  --text-secondary: #C4BDB3;
+  --muted: #8D8A87;
+  --border: rgba(232, 209, 176, .12);
+  --border-strong: rgba(232, 209, 176, .24);
+  --success: #E8D1B0;
+  --shadow: 0 22px 70px rgba(0, 0, 0, .48);
+}
+
+[data-theme="light"] {
+  color-scheme: dark;
+  --bg: #050609;
+  --bg-secondary: #0B0D13;
+  --surface: #10131B;
+  --surface-hover: #191D28;
+  --surface-glass: rgba(8, 10, 15, .92);
+  --primary: #F02D43;
+  --primary-hover: #FF5267;
+  --primary-soft: rgba(240, 45, 67, .14);
+  --primary-border: rgba(240, 45, 67, .42);
+  --blue: #3478FF;
+  --accent: #E8D1B0;
+  --text: #F5F1EA;
+  --text-secondary: #C4BDB3;
+  --muted: #8D8A87;
+  --border: rgba(232, 209, 176, .12);
+  --border-strong: rgba(232, 209, 176, .24);
+  --success: #E8D1B0;
+  --shadow: 0 22px 70px rgba(0, 0, 0, .48);
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 12% 8%, rgba(52, 120, 255, .10), transparent 32rem),
+    radial-gradient(ellipse at 88% 26%, rgba(240, 45, 67, .09), transparent 30rem),
+    var(--bg);
+  color: var(--text);
+}
+
+.bg-orb-one { background: #3478FF; opacity: .18; }
+.bg-orb-two { background: #F02D43; opacity: .15; }
+.bg-orb-three { background: #3478FF; opacity: .10; }
+.bg-orb-four { background: #E8D1B0; opacity: .10; }
+.bg-orb-five { background: #F02D43; opacity: .09; }
+.bg-orb-six { background: #E8D1B0; opacity: .08; }
+.bg-glow-blue { background: #3478FF; opacity: .09; }
+
+.topbar,
+.sidebar {
+  background: rgba(8, 10, 15, .94);
+  border-color: var(--border);
+}
+
+.topbar-logo span,
+.brand-logo span,
+.hero-title span {
+  color: var(--primary);
+  text-shadow: 0 0 24px rgba(240, 45, 67, .22);
+}
+
+.section-kicker,
+.project-category,
+.skill-icon,
+.value-number {
+  color: var(--accent);
+}
+
+.nav-link.active,
+.nav-link:hover {
+  color: var(--accent);
+  background: rgba(232, 209, 176, .08);
+  border-color: rgba(232, 209, 176, .18);
+}
+
+.primary-btn,
+.cv-btn {
+  color: #08090D;
+  background: linear-gradient(110deg, #F02D43 0%, #E8D1B0 100%);
+  border: 1px solid rgba(232, 209, 176, .42);
+  box-shadow: 0 10px 32px rgba(240, 45, 67, .16);
+}
+
+.primary-btn:hover,
+.cv-btn:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 14px 38px rgba(240, 45, 67, .24);
+}
+
+.secondary-btn {
+  color: var(--text);
+  border: 1px solid rgba(52, 120, 255, .48);
+  background: rgba(52, 120, 255, .08);
+}
+
+.secondary-btn:hover {
+  border-color: var(--blue);
+  background: rgba(52, 120, 255, .15);
+}
+
+.stat-card,
+.focus-card,
+.about-card,
+.value-card,
+.skill-card,
+.project-card,
+.contact-card,
+.home-highlight {
+  border-color: var(--border);
+  background-color: rgba(16, 19, 27, .82);
+  box-shadow: var(--shadow);
+}
+
+.stat-card:hover,
+.focus-card:hover,
+.value-card:hover,
+.skill-card:hover,
+.project-card:hover {
+  border-color: rgba(232, 209, 176, .34);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .42), 0 0 24px rgba(52, 120, 255, .08);
+}
+
+.status-dot {
+  background: var(--accent);
+  box-shadow: 0 0 0 4px rgba(232, 209, 176, .10), 0 0 14px rgba(232, 209, 176, .30);
+}
+
+.skill-progress {
+  background: linear-gradient(90deg, #3478FF, #E8D1B0);
+}
+
+.profile-image-wrap {
+  border-color: var(--primary);
+  box-shadow: 0 0 28px rgba(240, 45, 67, .20);
+}
+
+.form-submit,
+.contact-submit {
+  background: linear-gradient(110deg, #F02D43, #E8D1B0);
+  color: #08090D;
+}
+
+::selection {
+  color: #050609;
+  background: #E8D1B0;
+}
+
+/* Keep both theme-toggle states on the requested dark brand palette. */
+[data-theme="light"] body,
+[data-theme="light"] .topbar,
+[data-theme="light"] .sidebar,
+[data-theme="light"] .profile-card,
+[data-theme="light"] .stat-card,
+[data-theme="light"] .focus-card,
+[data-theme="light"] .about-card,
+[data-theme="light"] .value-card,
+[data-theme="light"] .skill-card,
+[data-theme="light"] .project-card,
+[data-theme="light"] .contact-card,
+[data-theme="light"] .home-highlight {
+  background-color: #050609;
+  color: #F5F1EA;
+  border-color: rgba(232, 209, 176, .12);
+}
+
+[data-theme="light"] .bg-orb-one { background: #3478FF; opacity: .18; }
+[data-theme="light"] .bg-orb-two { background: #F02D43; opacity: .15; }
+[data-theme="light"] .bg-orb-three { background: #3478FF; opacity: .10; }
+[data-theme="light"] .bg-orb-four { background: #E8D1B0; opacity: .10; }
+[data-theme="light"] .bg-orb-five { background: #F02D43; opacity: .09; }
+[data-theme="light"] .bg-orb-six { background: #E8D1B0; opacity: .08; }
+[data-theme="light"] .bg-glow-blue { background: #3478FF; opacity: .09; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-orb, .bg-glow, .reveal, .primary-btn, .secondary-btn {
+    animation: none !important;
+    transition: none !important;
+  }
+}
