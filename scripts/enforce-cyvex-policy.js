@@ -45,7 +45,8 @@ function evaluate({ npm, osv, semgrep, gitleaks }) {
   }
 
   for (const finding of gitleaks) {
-    blocking.push("Gitleaks: potential secret in " + String(finding?.File || "unknown file") +
+    blocking.push("Gitleaks: " + String(finding?.RuleID || "potential secret").slice(0, 100) +
+      " in " + String(finding?.File || "unknown file").slice(0, 180) +
       (finding?.StartLine ? ":" + finding.StartLine : ""));
   }
 
