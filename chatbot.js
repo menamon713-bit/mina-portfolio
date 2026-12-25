@@ -142,7 +142,7 @@
       speechBubble.textContent = message;
       launcher.classList.add("is-speaking");
       window.clearTimeout(speechHideTimer);
-      speechHideTimer = window.setTimeout(() => launcher.classList.remove("is-speaking"), 3600);
+      speechHideTimer = window.setTimeout(() => launcher.classList.remove("is-speaking"), 5200);
     };
     const hideSpeech = () => {
       window.clearTimeout(speechHideTimer);
@@ -180,16 +180,35 @@
       speakAudio(answer);
     };
     refresh(); addMessage(t().welcome,"bot");
-    const idleLines = () => en()
-      ? ["Need help with this portfolio?","Ask me about projects or services.","I'm CYVEX. Tap to chat."]
-      : ["محتاج تعرف حاجة عن الموقع؟","اسألني عن المشاريع أو الخدمات.","أنا CYVEX، اضغط واتكلم معايا."];
-    let idleIndex = 0;
-    window.setInterval(() => {
-      const lines = idleLines();
-      speak(lines[idleIndex % lines.length]);
-      idleIndex += 1;
-    }, 11500);
-    window.setTimeout(() => speak(en()?"Hi! I'm CYVEX.":"أهلًا! أنا CYVEX، اسألني."), 1500);
+    const welcomeLines = () => en()
+      ? [
+          "Welcome! I'm CYVEX, your virtual assistant.",
+          "Glad you're here. Ask me about services and projects.",
+          "Looking for something specific? I can guide you.",
+          "Need help or have a question? I'm here to help."
+        ]
+      : [
+          "أهلًا بيك في M.A.S.H CYVEX! أنا المساعد الافتراضي، وتقدر تسألني عن أي خدمة.",
+          "نورت الموقع! حابب تتعرف على المشاريع والخدمات؟ أنا أساعدك.",
+          "بتدور على خدمة معينة؟ اسألني وأنا أوضح لك التفاصيل.",
+          "لو عندك أي استفسار، أنا موجود لمساعدتك."
+        ];
+    let welcomeIndex = 0;
+    let welcomeTimer = 0;
+    const showWelcome = () => {
+      if (!panel.hidden || document.visibilityState !== "visible") return;
+      const lines = welcomeLines();
+      speak(lines[welcomeIndex % lines.length]);
+      welcomeIndex += 1;
+    };
+    // Greet visitors shortly after the page loads, then rotate friendly prompts.
+    window.setTimeout(showWelcome, 650);
+    welcomeTimer = window.setInterval(showWelcome, 10500);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && panel.hidden) {
+        window.setTimeout(showWelcome, 500);
+      }
+    });
     launcher.addEventListener("pointerenter", () => {
       if (panel.hidden) speak(en()?"Tap me to chat.":"اضغط عليّ عشان نتكلم.");
     });
