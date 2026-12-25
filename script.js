@@ -7,6 +7,12 @@
 (() => {
   "use strict";
 
+  // Prevent mobile browsers from restoring an old footer scroll position
+  // before the landing page has revealed its content.
+  if ("scrollRestoration" in history) {
+    history.scrollRestoration = "manual";
+  }
+
   /* HELPERS */
 
   const $ = (selector, root = document) =>
@@ -1624,6 +1630,22 @@
   } else {
     initialize();
   }
+
+  // Some Android browsers apply scroll restoration after DOMContentLoaded.
+  // Reassert the top position on the first real page display and reveal the
+  // home content even if IntersectionObserver missed its initial intersection.
+  window.addEventListener("pageshow", event => {
+    if (event.persisted || window.location.hash) return;
+
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+
+    const home = document.getElementById("home");
+    if (home?.classList.contains("active")) {
+      $(".reveal", home).forEach(element => {
+        element.classList.add("visible");
+      });
+    }
+  }, { once: true });
 
 })();
 
