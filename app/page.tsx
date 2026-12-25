@@ -1,18 +1,18 @@
-import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-export const dynamic = "force-static";
+const legacyHtml = readFileSync(
+  join(process.cwd(), "public", "index.html"),
+  "utf8"
+);
+const legacyBody = legacyHtml.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)?.[1];
 
-export default async function HomePage() {
-  const legacyHtml = await readFile(
-    join(process.cwd(), "public", "index.html"),
-    "utf8"
-  );
-  const body = legacyHtml.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)?.[1];
+if (!legacyBody) {
+  throw new Error("LEGACY_HOME_DOCUMENT_INVALID");
+}
 
-  if (!body) {
-    throw new Error("LEGACY_HOME_DOCUMENT_INVALID");
-  }
+export const dynamic = "force-dynamic";
 
-  return <div dangerouslySetInnerHTML={{ __html: body }} />;
+export default function HomePage() {
+  return <div dangerouslySetInnerHTML={{ __html: legacyBody }} />;
 }

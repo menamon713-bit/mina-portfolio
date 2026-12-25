@@ -14,6 +14,7 @@ const proxy = fs.readFileSync(path.join(root, "proxy.ts"), "utf8");
 test("Next.js home route renders the preserved legacy document body", () => {
   assert.ok(page.includes('"public", "index.html"'));
   assert.ok(page.includes("legacyHtml.match"));
+  assert.match(page, /force-dynamic/);
   assert.match(legacy, /id="mainContent"/);
   assert.match(legacy, /id="contactForm"/);
   assert.match(legacy, /id="sidebar"/);
