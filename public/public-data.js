@@ -543,15 +543,17 @@
   // Initialization
   // ==============================
 
-  document.addEventListener(
-    "DOMContentLoaded",
-    loadWebsiteData,
-    { once: true }
-  );
+  const initialize = () => {
+    loadWebsiteData();
 
-  const languageButton = $("#languageToggle");
+    $("#languageToggle")?.addEventListener("click", () => {
+      requestAnimationFrame(applyWebsiteData);
+    });
+  };
 
-  languageButton?.addEventListener("click", () => {
-    requestAnimationFrame(applyWebsiteData);
-  });
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initialize, { once: true });
+  } else {
+    initialize();
+  }
 })();

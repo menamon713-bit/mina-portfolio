@@ -10,6 +10,8 @@ const layout = fs.readFileSync(path.join(root, "app", "layout.tsx"), "utf8");
 const page = fs.readFileSync(path.join(root, "app", "page.tsx"), "utf8");
 const legacy = fs.readFileSync(path.join(root, "public", "index.html"), "utf8");
 const proxy = fs.readFileSync(path.join(root, "proxy.ts"), "utf8");
+const publicData = fs.readFileSync(path.join(root, "public", "public-data.js"), "utf8");
+const publicPages = fs.readFileSync(path.join(root, "public", "public-pages.js"), "utf8");
 
 test("Next.js home route renders the preserved legacy document body", () => {
   assert.ok(page.includes('"public", "index.html"'));
@@ -32,6 +34,24 @@ test("the original client features are loaded by the App Router layout", () => {
     assert.ok(layout.includes(script), `missing client script: ${script}`);
   }
   assert.ok(layout.includes('/style.css?v=30'));
+  assert.doesNotMatch(layout, /strategy="beforeInteractive"/);
+  for (const script of [
+    "script.js?v=23",
+    "chatbot.js?v=6",
+    "public-data.js?v=9",
+    "public-pages.js?v=3",
+    "contact.js?v=7"
+  ]) {
+    assert.match(layout, new RegExp(`<Script src="/${script.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\  assert.ok(layout.includes('/style.css?v=30'));
+});")}" strategy="afterInteractive" />`));
+  }
+});
+
+test("database-backed browser modules initialize correctly after DOM readiness", () => {
+  assert.match(publicData, /document\\.readyState === "loading"/);
+  assert.match(publicPages, /document\\.readyState === "loading"/);
+  assert.match(publicData, /\\$\("#languageToggle"\)\\?\\.addEventListener/);
+  assert.match(publicPages, /\\$\("#languageToggle"\)\\?\\.addEventListener/);
 });
 
 test("CSP blocks inline scripts while permitting the existing dynamic CSS values", () => {

@@ -44,11 +44,11 @@ export default function RootLayout({
       </head>
       <body>
         {children}
-        <Script src="/script.js?v=23" strategy="beforeInteractive" />
-        <Script src="/chatbot.js?v=6" strategy="beforeInteractive" />
-        <Script src="/public-data.js?v=9" strategy="beforeInteractive" />
-        <Script src="/public-pages.js?v=3" strategy="beforeInteractive" />
-        <Script src="/contact.js?v=7" strategy="beforeInteractive" />
+        <Script src="/script.js?v=23" strategy="afterInteractive" />
+        <Script src="/chatbot.js?v=6" strategy="afterInteractive" />
+        <Script src="/public-data.js?v=9" strategy="afterInteractive" />
+        <Script src="/public-pages.js?v=3" strategy="afterInteractive" />
+        <Script src="/contact.js?v=7" strategy="afterInteractive" />
       </body>
     </html>
   );

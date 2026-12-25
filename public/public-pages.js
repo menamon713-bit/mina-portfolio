@@ -659,14 +659,18 @@ if (window.__MASH_MAINTENANCE__ === true) {
     });
   }
 
-  document.addEventListener(
-    "DOMContentLoaded",
-    loadPublicPages,
-    { once: true }
-  );
+  const initialize = () => {
+    loadPublicPages();
 
-  $("#languageToggle")?.addEventListener(
-    "click",
-    refreshLanguageContent
-  );
+    $("#languageToggle")?.addEventListener(
+      "click",
+      refreshLanguageContent
+    );
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initialize, { once: true });
+  } else {
+    initialize();
+  }
 })();
