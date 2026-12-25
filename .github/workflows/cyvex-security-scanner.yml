@@ -79,8 +79,13 @@ jobs:
           docker run --rm -v "$PWD:/repo:ro" -v "$PWD/scanner-output:/reports" ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f detect --source=/repo --report-format=json --report-path=/reports/gitleaks.json --exit-code=0
 
       - name: Validate all scanner reports
+        id: validate_reports
         if: always()
         run: node scripts/validate-cyvex-reports.js
+
+      - name: Enforce security findings policy
+        if: always() && steps.validate_reports.outcome == 'success'
+        run: node scripts/enforce-cyvex-policy.js
 
       - name: Send findings and recovery notices to Telegram
         id: telegram_delivery
