@@ -55,7 +55,7 @@ jobs:
       - name: Audit production dependencies
         shell: bash
         run: |
-          npm install --ignore-scripts --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
           npm audit --omit=dev --json > scanner-output/npm-audit.json || test -s scanner-output/npm-audit.json
 
       - name: Dependency intelligence with OSV-Scanner
