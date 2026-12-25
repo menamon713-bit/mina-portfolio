@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const handler = require("../api/public-page");
+const handler = require("../server/legacy-api/public-page");
 
 function response() {
   return {

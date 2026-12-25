@@ -20,7 +20,8 @@ The site is a serverless portfolio with database-backed content and projects, an
 
 ## Technology
 
-- Node.js serverless functions on Vercel.
+- Next.js App Router, React, and TypeScript on Vercel.
+- Next Pages API route adapters preserve the existing API contracts.
 - Neon serverless PostgreSQL via `@neondatabase/serverless`.
 - Redis-compatible service for rate limiting and one-time claims.
 - Telegram Bot API for notifications and read-only monitoring.
@@ -29,9 +30,10 @@ The site is a serverless portfolio with database-backed content and projects, an
 ## Repository layout
 
 ```text
-api/                 Serverless API routes and shared server code
-  _lib/              Authentication, database, rate-limit and monitoring helpers
-  admin/             Protected admin endpoints
+app/                 Next.js App Router UI
+pages/api/           Next-compatible API route adapters
+server/legacy-api/   Shared authentication, database, rate-limit and monitoring code
+public/              Preserved admin dashboard, static assets, and legacy site files
 db/migrations/       Reviewed SQL migrations (not auto-applied)
 docs/                Operational documentation
 .github/workflows/   CI security and syntax checks

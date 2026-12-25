@@ -1,0 +1,15 @@
+# Public portfolio pages may be crawled.
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Disallow: /admin.html
+Disallow: /dashboard.html
+
+# Block unused WordPress paths.
+Disallow: /wp-admin/
+Disallow: /wp-login.php
+Disallow: /xmlrpc.php
+
+# XML sitemap for canonical public pages.
+Sitemap: https://mina-portfolio-pied.vercel.app/sitemap.xml

@@ -3,7 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const auth = require("../api/_lib/admin-auth");
+const auth = require("../server/legacy-api/_lib/admin-auth");
 
 test("creates a signed MFA session and rejects tampering", () => {
   process.env.ADMIN_SESSION_SECRET = "test-only-secret-with-at-least-32-bytes";

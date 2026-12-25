@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 700" role="img" aria-label="CYVEX futuristic assistant mascot">
+<defs>
+ <linearGradient id="suit" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#27364b"/><stop offset=".48" stop-color="#080e19"/><stop offset="1" stop-color="#17263c"/></linearGradient>
+ <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#72eaff"/><stop offset=".45" stop-color="#168dff"/><stop offset="1" stop-color="#1746ff"/></linearGradient>
+ <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f7d8c9"/><stop offset="1" stop-color="#bd8990"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<ellipse cx="210" cy="670" rx="105" ry="16" fill="#168dff" opacity=".18" filter="url(#glow)"/>
+<!-- legs -->
+<path d="M145 420 L258 420 L275 565 L245 636 L193 636 L190 548 L165 635 L112 635 L119 550Z" fill="url(#suit)" stroke="#263b5b" stroke-width="7"/>
+<path d="M142 470 L175 476 L158 575 L128 604 L117 585Z M218 467 L252 464 L266 570 L244 597 L225 570Z" fill="#111c2c" stroke="#168dff" stroke-width="5"/>
+<path d="M113 607 L162 607 L170 651 L99 651 L86 636Z M215 607 L263 606 L286 646 L211 651Z" fill="#0a111d" stroke="#52708e" stroke-width="7"/>
+<path d="M103 640 L167 640 M220 640 L278 640" stroke="url(#blue)" stroke-width="8" filter="url(#glow)"/>
+<!-- torso -->
+<path d="M135 248 Q210 220 284 250 L308 422 Q210 462 111 420Z" fill="url(#suit)" stroke="#405779" stroke-width="8"/>
+<path d="M145 269 L185 290 L165 404 L130 414 L119 333Z M273 268 L235 292 L258 407 L296 414 L305 328Z" fill="#111c2b" stroke="url(#blue)" stroke-width="7"/>
+<path d="M184 270 L210 298 L237 270 L249 416 L169 416Z" fill="#101b2b" stroke="#5b7697" stroke-width="5"/>
+<path d="M190 327 L230 327 L223 349 L197 349Z" fill="url(#blue)" filter="url(#glow)"/>
+<text x="210" y="380" fill="#7bdfff" font-family="Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">CYVEX</text>
+<!-- arms -->
+<path d="M137 265 Q96 265 81 310 L57 397 Q55 423 80 427 Q101 429 109 404 L145 330Z" fill="url(#suit)" stroke="#526c8b" stroke-width="8"/>
+<path d="M284 267 Q327 271 342 315 L360 392 Q363 416 340 423 Q317 429 307 401 L278 328Z" fill="url(#suit)" stroke="#526c8b" stroke-width="8"/>
+<path d="M68 387 L103 397 M320 389 L355 380" stroke="url(#blue)" stroke-width="8" filter="url(#glow)"/>
+<path d="M56 411 Q38 425 47 447 L70 464 L99 448 L103 423Z M329 409 Q351 408 365 426 L356 455 L329 465 L311 443Z" fill="#111c2b" stroke="url(#blue)" stroke-width="6"/>
+<!-- neck and head -->
+<path d="M183 204 L237 204 L244 253 L174 253Z" fill="url(#skin)"/>
+<path d="M139 115 Q141 45 209 40 Q285 44 282 128 L267 197 Q244 231 207 229 Q166 223 148 187Z" fill="url(#skin)" stroke="#a87983" stroke-width="5"/>
+<!-- hair -->
+<path d="M137 139 Q112 83 153 44 Q172 9 211 25 Q244 4 274 45 Q306 82 278 145 L263 101 Q244 116 230 85 Q209 112 188 86 Q171 118 151 107Z" fill="#111827" stroke="#253b5b" stroke-width="8"/>
+<path d="M151 77 Q174 35 198 57 M190 62 Q224 21 250 58 M231 72 Q258 44 273 82" fill="none" stroke="#42618c" stroke-width="8" stroke-linecap="round"/>
+<!-- eyes -->
+<path d="M164 142 Q182 126 197 143 Q181 159 164 142Z M222 143 Q240 126 257 141 Q240 159 222 143Z" fill="#f8fbff"/>
+<circle cx="183" cy="143" r="7" fill="#087bda"/><circle cx="240" cy="143" r="7" fill="#087bda"/>
+<path d="M166 129 L198 126 M222 126 L254 129" stroke="#202338" stroke-width="8" stroke-linecap="round"/>
+<path d="M195 182 Q211 193 229 180" fill="none" stroke="#8e4e60" stroke-width="5" stroke-linecap="round"/>
+<!-- headset -->
+<path d="M132 139 Q115 53 207 35 Q294 34 286 140" fill="none" stroke="#147dff" stroke-width="13" filter="url(#glow)"/>
+<rect x="117" y="112" width="31" height="62" rx="13" fill="#0b1729" stroke="url(#blue)" stroke-width="7"/>
+<rect x="274" y="112" width="31" height="62" rx="13" fill="#0b1729" stroke="url(#blue)" stroke-width="7"/>
+<circle cx="132" cy="143" r="7" fill="#8cf4ff" filter="url(#glow)"/><circle cx="290" cy="143" r="7" fill="#8cf4ff" filter="url(#glow)"/>
+<!-- shoulder lights and floating energy -->
+<path d="M122 282 L150 265 L169 286 L150 305Z M267 286 L290 267 L307 291 L285 307Z" fill="#d7f5ff" stroke="#168dff" stroke-width="5"/>
+<path d="M48 490 Q18 466 38 442 M373 485 Q400 459 382 437" fill="none" stroke="#22baff" stroke-width="5" stroke-linecap="round" filter="url(#glow)"/>
+<path d="M175 257 L150 325 M246 257 L269 325" stroke="#42cfff" stroke-width="7" filter="url(#glow)"/>
+</svg>

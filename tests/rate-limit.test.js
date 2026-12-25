@@ -3,7 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const limiter = require("../api/_lib/rate-limit");
+const limiter = require("../server/legacy-api/_lib/rate-limit");
 
 function configureFetch(handler) {
   const originalFetch = global.fetch;

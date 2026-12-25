@@ -3,7 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const contactHandler = require("../api/contact");
+const contactHandler = require("../server/legacy-api/contact");
 
 function createResponse() {
   return {

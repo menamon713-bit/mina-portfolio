@@ -3,7 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const { buildSitemap } = require("../api/_lib/sitemap");
+const { buildSitemap } = require("../server/legacy-api/_lib/sitemap");
 
 test("includes the homepage and published pages with last-modified dates", () => {
   const xml = buildSitemap([

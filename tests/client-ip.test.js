@@ -3,7 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const { getClientKey, normalizeIP } = require("../api/_lib/client-ip");
+const { getClientKey, normalizeIP } = require("../server/legacy-api/_lib/client-ip");
 
 test("normalizes IPv4 addresses consistently", () => {
   assert.equal(normalizeIP("192.0.2.10"), "192.0.2.10");
