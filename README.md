@@ -20,7 +20,7 @@ The site is a serverless portfolio with database-backed content and projects, an
 
 ## Technology
 
-- Next.js App Router, React, and TypeScript on Vercel.
+- Next.js App Router, React, and TypeScript on Vercel (Node.js 24 LTS).
 - Next Pages API route adapters preserve the existing API contracts.
 - Neon serverless PostgreSQL via `@neondatabase/serverless`.
 - Redis-compatible service for rate limiting and one-time claims.
@@ -74,10 +74,13 @@ Report suspected vulnerabilities privately through the repository's supported re
 
 ## Local checks
 
-The repository includes a committed npm lockfile. The security workflow installs the pinned dependencies with lifecycle scripts disabled, audits production dependencies, and runs the CYVEX security scanners.
+The repository includes a committed npm lockfile. CI uses `npm ci` to reproduce the production build and tests on Node.js 24 LTS. The independent security scanner installs dependencies with lifecycle scripts disabled, audits production dependencies, and runs CYVEX scanners.
 
 ```bash
-npm ci --ignore-scripts --no-audit --no-fund
+npm ci --no-audit --no-fund
+npm run typecheck
+npm test
+npm run build
 npm audit --omit=dev
 ```
 
