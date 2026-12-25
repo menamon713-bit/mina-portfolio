@@ -33,7 +33,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
-          node-version: 24
+          node-version: 26
 
       - name: Test security report normalization and history
         run: node --test tests/cyvex-security-report.test.js
@@ -69,7 +69,7 @@ jobs:
         shell: bash
         run: |
           python3 -m pip install --disable-pip-version-check semgrep==1.190.0
-          semgrep scan --config p/javascript --config p/nodejs --json --output scanner-output/semgrep.json --metrics=off || test -s scanner-output/semgrep.json
+          semgrep scan --config p/javascript --config p/nodejs --json --output scanner-output/semgrep.json --metrics=off --timeout 30 --jobs 2 || test -s scanner-output/semgrep.json
 
       - name: Secret scanning with Gitleaks
         continue-on-error: true

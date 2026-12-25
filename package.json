@@ -1,9 +1,9 @@
 {
   "name": "mash-cyvex",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "engines": {
-    "node": "24.x"
+    "node": "26.x"
   },
   "scripts": {
     "dev": "next dev",
@@ -16,19 +16,19 @@
   "dependencies": {
     "@neondatabase/serverless": "1.2.2",
     "next": "16.5.3",
-    "react": "19.2.3",
-    "react-dom": "19.2.3",
-    "sharp": "0.35.5"
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sharp": "0.35.6"
   },
   "devDependencies": {
-    "@types/node": "22.19.0",
-    "@types/react": "19.2.7",
-    "@types/react-dom": "19.2.3",
-    "typescript": "5.9.3",
-    "postcss": "8.5.23"
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "typescript": "7.1.2",
+    "postcss": "8.5.35"
   },
   "overrides": {
-    "postcss": "8.5.23",
-    "sharp": "0.35.5"
+    "postcss": "8.5.35",
+    "sharp": "0.35.6"
   }
 }
