@@ -212,13 +212,40 @@ async function sendTelegram(message) {
   const ids = [...new Set(rawIds.split(",").map((x) => x.trim()))];
   if (!ids.length || ids.length > 5 || ids.some((x) => !/^-?\d{5,20}$/.test(x))) throw new Error("TELEGRAM_CHAT_IDS has an invalid format.");
   for (const chatId of ids) {
-    const response = await fetch("https://api.telegram.org/bot" + token + "/sendMessage", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: chatId, text: message.slice(0, 3500), disable_web_page_preview: true }),
-      signal: AbortSignal.timeout(10000)
-    });
-    const data = await response.json().catch(() => null);
-    if (!response.ok || data?.ok !== true) throw new Error("Telegram delivery failed; response details withheld.");
+    let delivered = false;
+
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      try {
+        const response = await fetch("https://api.telegram.org/bot" + token + "/sendMessage", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: chatId,
+            text: message.slice(0, 3500),
+            disable_web_page_preview: true
+          }),
+          signal: AbortSignal.timeout(10000)
+        });
+        const data = await response.json().catch(() => null);
+
+        if (!response.ok || data?.ok !== true) {
+          throw new Error("Telegram delivery failed.");
+        }
+
+        delivered = true;
+        break;
+      } catch {
+        if (attempt === 3) {
+          throw new Error("Telegram delivery failed after three attempts; response details withheld.");
+        }
+
+        await new Promise(resolve => setTimeout(resolve, attempt * 1000));
+      }
+    }
+
+    if (!delivered) {
+      throw new Error("Telegram delivery failed; response details withheld.");
+    }
   }
 }
 async function main() {

@@ -83,7 +83,9 @@ jobs:
         run: node scripts/validate-cyvex-reports.js
 
       - name: Send findings and recovery notices to Telegram
+        id: telegram_delivery
         if: always()
+        continue-on-error: true
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_IDS: ${{ secrets.TELEGRAM_CHAT_IDS }}
@@ -91,6 +93,16 @@ jobs:
           GITHUB_SHA: ${{ github.sha }}
           GITHUB_EVENT_NAME: ${{ github.event_name }}
         run: node scripts/cyvex-security-report.js
+
+      - name: Report Telegram delivery failure
+        if: always() && steps.telegram_delivery.outcome == 'failure'
+        shell: bash
+        run: |
+          echo "::warning::Security scans completed, but Telegram notification delivery failed after retries."
+          {
+            echo "### Telegram notification delivery"
+            echo "Security scan reports were generated and saved as an artifact, but Telegram delivery failed. Review the notification step logs."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Save scan outputs
         if: always()
